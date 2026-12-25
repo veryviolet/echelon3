@@ -89,9 +89,9 @@ SEG_DATA=./seg_data echelon3 train -cd . -cn segmentation_smoke device=cpu
 
 ## Use it from your AI coding agent
 
-Marketplace-installable plugins teach **Codex** and **Claude Code** the echelon3
-config format and CLI, so the agent writes correct configs and runs them for you —
-repo: <https://github.com/veryviolet/echelon3-agent-skills>.
+Marketplace-installable plugins teach **Codex**, **Claude Code**, **Grok**, **Kimi Code**,
+and **OpenClaw** the echelon3 config format and CLI, so the agent writes correct configs
+and runs them for you — repo: <https://github.com/veryviolet/echelon3-agent-skills>.
 
 ```bash
 # Codex
@@ -103,6 +103,12 @@ codex plugin add echelon3@veryviolet
 /plugin marketplace add veryviolet/echelon3-agent-skills
 /plugin install echelon3@veryviolet
 ```
+```bash
+# OpenClaw
+openclaw plugins install echelon3 --marketplace veryviolet/echelon3-agent-skills
+```
+
+See the skills repo for **Grok** and **Kimi Code** install commands.
 
 ## Full documentation
 
