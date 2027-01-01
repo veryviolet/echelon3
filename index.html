@@ -832,6 +832,34 @@
   
   
     <li class="md-nav__item">
+      <a href="guide/real-examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Real Dataset Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="guide/ddp/" class="md-nav__link">
         
   
@@ -1172,6 +1200,9 @@ class and point a config at it; you never edit the framework.</p>
 <h2 id="quickstart">Quickstart<a class="headerlink" href="#quickstart" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>echelon3
 </code></pre></div>
+<p>For verified real-dataset runs, see <a href="guide/real-examples/">Real Dataset Examples</a>:
+Digits reaches <code>0.9598</code> validation accuracy and <code>0.9600</code> with ONNX, and Breast
+Cancer Wisconsin reaches <code>0.9977</code> ROC AUC with a self-contained inference bundle.</p>
 <p>Generate a tiny synthetic dataset and train a classifier on it:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># from a checkout of the repo (examples/ ships the smoke config)</span>
 python<span class="w"> </span>examples/gen_smoke_data.py<span class="w"> </span>--root<span class="w"> </span>./smoke_data
