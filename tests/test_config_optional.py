@@ -1,5 +1,7 @@
 """Parameters with sensible defaults are optional in the config: create_* and Trainer
 do not fail when a section/key is omitted (echelon3 0.7.3)."""
+import sys
+import pytest
 import torch
 from omegaconf import OmegaConf
 
@@ -48,6 +50,31 @@ def test_component_config_may_be_explicit_null():
     assert isinstance(net, torch.nn.Identity)
 
 
+def test_file_component_is_registered_during_import(tmp_path):
+    path = tmp_path / 'local_component.py'
+    path.write_text('class Component:\n    pass\n')
+    try:
+        component = creator.get_attr_from_module(str(path), 'Component')
+        assert component.__module__ == 'local_component'
+        assert isinstance(sys.modules['local_component'], type(sys))
+    finally:
+        sys.modules.pop('local_component', None)
+
+
+def test_package_import_error_preserves_original_cause(tmp_path, monkeypatch):
+    package = tmp_path / 'broken_component_package'
+    package.mkdir()
+    (package / '__init__.py').write_text('raise ImportError("missing optional dependency")\n')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        with pytest.raises(RuntimeError, match='failed to import module') as caught:
+            creator.get_attr_from_module('broken_component_package', 'Component')
+        assert isinstance(caught.value.__cause__, ImportError)
+        assert 'missing optional dependency' in str(caught.value.__cause__)
+    finally:
+        sys.modules.pop('broken_component_package', None)
+
+
 def test_create_dataloaders_allows_no_test_dataset():
     cfg = _c({
         "train": {"module": "torch.utils.data", "type": "DataLoader",
@@ -55,6 +82,32 @@ def test_create_dataloaders_allows_no_test_dataset():
     })
     train, test = creator.create_dataloaders(cfg, list(range(4)), None)
     assert len(train) == 2 and test is None
+
+
+def test_null_net_weights_does_not_require_a_loader(tmp_path):
+    from echelon3.cli.train import _train
+    cfg = _c({
+        "device": "cpu",
+        "net": {"module": "torch.nn", "type": "Linear",
+                "config": {"in_features": 4, "out_features": 4}, "weights": None},
+        "data": {
+            "train": {"module": "tests._fixtures", "type": "TinyPairs", "config": {"n": 2}},
+            "test": {"module": "tests._fixtures", "type": "TinyPairs", "config": {"n": 2}},
+        },
+        "dataloaders": {
+            "train": {"module": "torch.utils.data", "type": "DataLoader",
+                      "config": {"batch_size": 2, "num_workers": 0}},
+            "test": {"module": "torch.utils.data", "type": "DataLoader",
+                     "config": {"batch_size": 2, "num_workers": 0}},
+        },
+        "loss": [{"l1": {"module": "torch.nn", "type": "L1Loss"}}],
+        "optimizer": {"module": "torch.optim", "type": "SGD", "config": {"lr": 0.01}},
+        "trainer": {"module": "echelon3.trainers.baseline", "type": "Trainer",
+                    "config": {"epochs": 1, "precision": "fp32"}},
+        "target": {"path": str(tmp_path)},
+    })
+    _train(cfg)
+    assert (tmp_path / 'checkpoint-2.tar').is_file()
 
 
 # ---- create_metrics: the section is omitted ----------------------------

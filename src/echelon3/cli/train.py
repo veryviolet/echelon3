@@ -228,7 +228,7 @@ def _train(cfg: DictConfig):
     print('        {}({})'.format(type(net).__name__, cfg.net.get('config', {})))
     print(Fore.CYAN, end='')
 
-    if 'weights' in cfg.net.keys():
+    if cfg.net.get('weights') is not None:
         print(f'--> Creating weights loader ... ')
         weights_loader = create_universal(cfg.weights_loader)
 
@@ -275,7 +275,7 @@ def _train(cfg: DictConfig):
     # checkpoint's model state on top and DISCARDS that init — silently, so make it loud.
     resume_last = (_tcfg.get('resume_from', 'latest') == 'last'
                    and os.path.isfile(os.path.join(str(cfg.target.path), 'last.tar')))
-    if 'weights' in cfg.net.keys() and (getattr(ckpt_manager, 'idxs', None) or resume_last):
+    if cfg.net.get('weights') is not None and (getattr(ckpt_manager, 'idxs', None) or resume_last):
         resume_detail = ('last.tar (resume_from=last)' if resume_last
                          else f'the latest of checkpoints {sorted(ckpt_manager.idxs)}')
         print(Fore.YELLOW, end='')

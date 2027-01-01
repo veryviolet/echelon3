@@ -1,4 +1,5 @@
 import os.path
+import sys
 from typing import Dict, Tuple
 import inspect
 from functools import partial
@@ -29,20 +30,31 @@ def get_attr_from_module(module, attr):
 
     try:
         mdl = importlib.import_module(module)
-    except ImportError:
-        # module may be a path to a .py file (an extension from the zoo/user project)
+    except ImportError as import_error:
+        # A module may also be a path to a .py file. Do not disguise an
+        # ImportError raised inside a normal installed package as a file fallback.
+        if not str(module).endswith('.py') or not os.path.isfile(module):
+            raise RuntimeError(f'failed to import module {module}') from import_error
+        module_name = os.path.splitext(os.path.basename(module))[0]
+        spec = importlib.util.spec_from_file_location(module_name, module)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f'failed to import module {module}') from import_error
+        mdl = importlib.util.module_from_spec(spec)
+        previous = sys.modules.get(module_name)
+        sys.modules[module_name] = mdl  # dataclasses/pickle and module globals expect this
         try:
-            module_name = os.path.splitext(os.path.basename(module))[0]
-            spec = importlib.util.spec_from_file_location(module_name, module)
-            mdl = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mdl)
-        except Exception:
-            raise RuntimeError(f'failed to import module {module}')
+        except Exception as exc:
+            if previous is None:
+                sys.modules.pop(module_name, None)
+            else:
+                sys.modules[module_name] = previous
+            raise RuntimeError(f'failed to import module {module}') from exc
 
     try:
         result = getattr(mdl, attr)
-    except:
-        raise RuntimeError(f'attribute {attr} not found in {module}')
+    except AttributeError as exc:
+        raise RuntimeError(f'attribute {attr} not found in {module}') from exc
 
     return result
 

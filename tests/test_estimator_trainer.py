@@ -244,7 +244,9 @@ def test_multitarget_string_labels_supervised_transform_and_weights(tmp_path):
     assert labels == ["cat", "dog"]
     np.testing.assert_array_equal(weights, [1, 3])
     assert _SupervisedTransform.seen_y is not None
-    assert _SupervisedTransform.seen_y["label"].tolist() == ["cat", None, "dog"]
+    seen_labels = _SupervisedTransform.seen_y["label"]
+    assert seen_labels.iloc[0] == "cat" and seen_labels.iloc[2] == "dog"
+    assert pd.isna(seen_labels.iloc[1])  # pandas 3 may normalize None to NaN
 
 
 def test_multitarget_rejects_silently_ignored_fit_options(tmp_path):

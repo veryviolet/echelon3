@@ -4,6 +4,18 @@ All notable changes to **echelon3** are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; versions
 follow [SemVer](https://semver.org/) once 1.0.0 ships.
 
+## 0.14.3 — 2027-01-02
+
+### Fixed
+
+- Treat explicit `net.weights: null` the same as omitted weights instead of
+  requiring a `weights_loader` and overwriting auto-resume warnings.
+- Register file-based components in `sys.modules` during import for dataclasses,
+  pickle, and module-global resolution. Preserve original package/file import
+  exceptions and attribute-error causes instead of hiding them in a bare fallback.
+- Make the multi-target supervised-transform regression test accept both `None`
+  and `NaN` missing-label representations across supported pandas versions.
+
 ## 0.14.2 — 2027-01-02
 
 ### Fixed
