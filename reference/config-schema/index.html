@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -706,6 +706,34 @@
     
   
     Extending with Your Own Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
   
 
     
@@ -1630,13 +1658,23 @@ does not validate them itself; the constructor does.</p>
 <tbody>
 <tr>
 <td><code>device</code> / <code>gpus</code></td>
-<td><code>cli.train</code></td>
-<td>Target device (<code>cuda</code>/<code>cpu</code>) and GPU selection (multi → DDP)</td>
+<td><code>cli.train</code>, <code>cli.finetune</code>, <code>cli.evaluate</code>, <code>cli.run</code></td>
+<td>Target device and GPU selection (multi-GPU train/finetune → DDP)</td>
 </tr>
 <tr>
 <td><code>net</code></td>
 <td><code>create_net</code></td>
 <td>The network (nested triples for backbone/head/neck)</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td><code>create_universal</code></td>
+<td>Fit/predict estimator (alternative to <code>net</code>, no SGD sections)</td>
+</tr>
+<tr>
+<td><code>feature_transform</code></td>
+<td><code>create_universal</code></td>
+<td>Fitted tabular preprocessing for the estimator path (optional)</td>
 </tr>
 <tr>
 <td><code>weights_loader</code></td>
@@ -1715,6 +1753,13 @@ does not validate them itself; the constructor does.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title">Two training paths</p>
+<p>A config with <code>net:</code> uses the SGD path documented below. A config with <code>model:</code>
+and no <code>net:</code> uses the fit/predict estimator path; see
+<a href="../../guide/tabular/">Tabular &amp; Fit/Predict Models</a>. The estimator path does
+not use <code>optimizer</code>, <code>loss</code>, <code>dataloaders</code>, or <code>scheduler</code>.</p>
+</div>
 <h2 id="device-gpus"><code>device</code> / <code>gpus</code><a class="headerlink" href="#device-gpus" title="Permanent link">&para;</a></h2>
 <p>Plain scalars/lists, not triples. <code>device</code> defaults to <code>cuda</code> (falls back to <code>cpu</code>
 when CUDA is unavailable); <code>device: cpu</code> forces CPU. <code>gpus</code> is a list of GPU indices:
@@ -1725,7 +1770,7 @@ ignored — DataParallel was removed in 0.5.0.)</p>
 <span class="nt">gpus</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">Ignored under DDP</p>
+<p class="admonition-title">Ignored under external torchrun</p>
 <p>When launched with <code>torchrun</code>, both keys are ignored — one process owns one
 GPU chosen by <code>LOCAL_RANK</code>, and visibility comes from <code>CUDA_VISIBLE_DEVICES</code>.
 See <a href="../../guide/ddp/">Multi-GPU Training</a>.</p>
@@ -1919,7 +1964,7 @@ Use <code>MultiPartDataLoader</code> for the multipart train dataset and matchin
 loaders as usual. Datasets still receive and must apply <code>augment</code>/<code>preprocess</code>.</p>
 <h2 id="loss"><code>loss</code><a class="headerlink" href="#loss" title="Permanent link">&para;</a></h2>
 <p>A <strong>list</strong> — each item is a single-key mapping <code>name -&gt; triple</code>. Beyond the
-usual <code>module</code>/<code>type</code>/<code>config</code>, each item requires a <code>weight</code>. <code>create_loss</code>
+usual <code>module</code>/<code>type</code>/<code>config</code>, each item may set a <code>weight</code> (default <code>1.0</code>). <code>create_loss</code>
 returns <code>{name: (loss_instance, weight)}</code>; the trainer computes
 <code>sum(weight * loss(pred, target))</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">loss</span><span class="p">:</span>
@@ -1934,8 +1979,7 @@ returns <code>{name: (loss_instance, weight)}</code>; the trainer computes
 <span class="w">      </span><span class="nt">weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span>
 <span class="w">      </span><span class="nt">config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> m</span><span class="p">:</span><span class="w"> </span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="nt"> idx</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span>
 </code></pre></div>
-<p><code>config</code> is optional (a loss with no constructor args can omit it); <code>weight</code> is
-not.</p>
+<p>Both <code>config</code> and <code>weight</code> are optional.</p>
 <h2 id="metrics"><code>metrics</code><a class="headerlink" href="#metrics" title="Permanent link">&para;</a></h2>
 <p>A <strong>list</strong> of <code>name -&gt; triple</code> items, like <code>loss</code> but without weights. Built by
 <code>create_metrics</code> via <code>create_universal</code>. Any object exposing torchmetrics-style
@@ -1971,6 +2015,10 @@ is the total across all GPUs. See <a href="../../guide/ddp/">Multi-GPU Training<
 </div>
 <p>echelon3 also ships custom loaders you can drop in here — e.g.
 <code>echelon3.dataloaders.balance.BalancedDataLoader</code> for class-balanced batches.</p>
+<p>With <code>num_workers &gt; 0</code>, train loaders default to <code>persistent_workers: true</code>;
+test loaders preserve the configured value (PyTorch defaults to false).
+<code>threads_per_worker</code> defaults to 1. <code>collate_fn</code> may itself be a
+<code>module</code>/<code>type</code>/<code>config</code> component, including during standalone <code>evaluate</code>.</p>
 <h3 id="worker-cpu-affinity">Worker CPU affinity<a class="headerlink" href="#worker-cpu-affinity" title="Permanent link">&para;</a></h3>
 <p>Available since 0.14.0.</p>
 <p><code>dataloaders.*.config.worker_cpu_affinity</code> controls DataLoader worker placement
@@ -2074,6 +2122,42 @@ built-in <code>echelon3.trainers.baseline.Trainer</code> the useful <code>config
 <td><code>metrics_on</code></td>
 <td>Map <code>metric_name -&gt; test_dataset_name</code> for named test sets.</td>
 </tr>
+<tr>
+<td><code>precision</code></td>
+<td><code>auto</code>, <code>bf16</code>, <code>fp16</code>, or <code>fp32</code>.</td>
+</tr>
+<tr>
+<td><code>compile</code>, <code>compile_mode</code></td>
+<td>Optional <code>torch.compile</code> and its mode.</td>
+</tr>
+<tr>
+<td><code>tf32</code>, <code>cudnn_benchmark</code></td>
+<td>Fast-matmul/autotune controls (default true).</td>
+</tr>
+<tr>
+<td><code>grad_accum_steps</code></td>
+<td>Micro-batches per optimizer step; short epoch-final windows also step.</td>
+</tr>
+<tr>
+<td><code>ddp_comm</code></td>
+<td>Gradient compression: <code>none</code>, <code>bf16</code>, or <code>fp16</code>.</td>
+</tr>
+<tr>
+<td><code>ddp_gradient_as_bucket_view</code></td>
+<td>DDP bucket views (default true).</td>
+</tr>
+<tr>
+<td><code>ddp_find_unused_parameters</code></td>
+<td>Enable only for branchy graphs (default false).</td>
+</tr>
+<tr>
+<td><code>numa_affinity</code></td>
+<td>Best-effort rank-to-GPU-local NUMA pinning.</td>
+</tr>
+<tr>
+<td><code>profile</code></td>
+<td>Optional short <code>torch.profiler</code> window (<code>wait</code>, <code>warmup</code>, <code>active</code>, etc.).</td>
+</tr>
 </tbody>
 </table>
 <p><code>keep_best_on</code> accepts a bare metric/loss name, a list, or a directional/tolerance
@@ -2147,9 +2231,15 @@ restarts optimizer/scheduler/counters according to the config.</p>
 changes the default weight selection for evaluate/export. Resume from last keeps
 the previous best thresholds and does not save its initial validation as a new
 numbered checkpoint. Like existing snapshots, last does not persist RNG state or
-partially accumulated gradients; use an epoch length divisible by
-<code>grad_accum_steps</code> when continuing an accumulation run without discarding a
-partial window. Exact stochastic replay is not implied.</p>
+partially accumulated gradients, so an interrupted partial accumulation window is
+not restored. At a normal epoch end, a short final window is scaled by its actual
+length and stepped (since 0.14.2). Exact stochastic replay is not implied.</p>
+<div class="admonition warning">
+<p class="admonition-title">Load only trusted checkpoints</p>
+<p>Full training checkpoints and estimator bundles can contain pickled Python
+objects and are loaded with <code>weights_only=False</code>. Load files only from sources
+you trust; ONNX export does not require deserializing arbitrary estimator models.</p>
+</div>
 <h2 id="mlops-optional"><code>mlops</code> (optional)<a class="headerlink" href="#mlops-optional" title="Permanent link">&para;</a></h2>
 <p>Omit it and echelon3 uses <code>echelon3.mlops.tensorboard.TensorboardLogger</code>, whose
 <code>folder</code> is set to <code>target.path</code>. Provide the section to swap loggers; the
@@ -2181,8 +2271,10 @@ or more named <code>exporters</code> run. See <a href="../../guide/export/">Expo
 <h2 id="runner-optional"><code>runner</code> (optional)<a class="headerlink" href="#runner-optional" title="Permanent link">&para;</a></h2>
 <p>Read by <code>echelon3 run</code> via <code>create_universal(cfg.runner)</code>. The runner processes
 a folder of images or a video through <code>preprocess -&gt; net -&gt; postprocess</code>. It
-reuses <code>export.preprocess</code> / <code>export.postprocess</code>, and an optional
-<code>export.wrapper</code> triple (e.g. <code>echelon3.wrappers.spatial.PadToMultiplier</code>).</p>
+reuses optional <code>export.preprocess</code> / <code>export.postprocess</code>, and an optional
+<code>export.wrapper</code> triple (e.g. <code>echelon3.wrappers.spatial.PadToMultiplier</code>).
+Without <code>export:</code>, pre/postprocess are identity and no wrapper is applied. Root
+<code>device</code> / <code>gpus[0]</code> select the inference device.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">runner</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">module</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echelon3.runners.segmenter</span>
 <span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ImagesSegmenter</span>
@@ -2245,11 +2337,11 @@ section, runnable end to end (see <a href="../../getting-started/first-run/">Fir
 <span class="w">  </span><span class="nt">train</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">module</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echelon3.data.imageclassifier</span>
 <span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FoldersHiveImageClassifierDataset</span>
-<span class="w">    </span><span class="nt">config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> classes</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> folder</span><span class="p">:</span><span class="w"> </span><span class="nv">$</span><span class="p p-Indicator">{</span><span class="nv">oc.env</span><span class="p p-Indicator">:</span><span class="nv">SMOKE_DATA_ROOT</span><span class="p p-Indicator">,</span><span class="nv">./smoke_data</span><span class="p p-Indicator">}</span><span class="nv">/train</span><span class="p p-Indicator">,</span><span class="nt"> wildcards</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'*.png'</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> classes</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> folder</span><span class="p">:</span><span class="w"> </span><span class="s">"${oc.env:SMOKE_DATA_ROOT,./smoke_data}/train"</span><span class="p p-Indicator">,</span><span class="nt"> wildcards</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'*.png'</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="nt">test</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">module</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echelon3.data.imageclassifier</span>
 <span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FoldersHiveImageClassifierDataset</span>
-<span class="w">    </span><span class="nt">config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> classes</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> folder</span><span class="p">:</span><span class="w"> </span><span class="nv">$</span><span class="p p-Indicator">{</span><span class="nv">oc.env</span><span class="p p-Indicator">:</span><span class="nv">SMOKE_DATA_ROOT</span><span class="p p-Indicator">,</span><span class="nv">./smoke_data</span><span class="p p-Indicator">}</span><span class="nv">/test</span><span class="p p-Indicator">,</span><span class="nt"> wildcards</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'*.png'</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> classes</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> folder</span><span class="p">:</span><span class="w"> </span><span class="s">"${oc.env:SMOKE_DATA_ROOT,./smoke_data}/test"</span><span class="p p-Indicator">,</span><span class="nt"> wildcards</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'*.png'</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
 
 <span class="nt">transform</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">train</span><span class="p">:</span>
@@ -2379,7 +2471,7 @@ section, runnable end to end (see <a href="../../getting-started/first-run/">Fir
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

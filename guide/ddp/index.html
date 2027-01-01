@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://veryviolet.github.io/echelon3/guide/ddp/">
       
       
-        <link rel="prev" href="../extending/">
+        <link rel="prev" href="../tabular/">
       
       
         <link rel="next" href="../export/">
@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -711,6 +711,34 @@
     
   
     Extending with Your Own Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
   
 
     
@@ -1467,9 +1495,10 @@ polling and peer-shutdown timeout. The handler does not save or delete checkpoin
 and does not continue training without the logger.</p>
 <h3 id="training-and-validation">Training and validation<a class="headerlink" href="#training-and-validation" title="Permanent link">&para;</a></h3>
 <p>The network is wrapped in <code>DistributedDataParallel</code> (with
-<code>find_unused_parameters=True</code> by default; set
-<code>trainer.config.ddp_find_unused_parameters: false</code> when your graph uses every
-output every step). Each rank trains on its shard and DDP all-reduces gradients.</p>
+<code>find_unused_parameters=False</code> by default). Set
+<code>trainer.config.ddp_find_unused_parameters: true</code> only for branchy/conditional
+graphs that leave parameters unused on a step. Each rank trains on its shard and
+DDP all-reduces gradients.</p>
 <p><strong>Validation is symmetric and sharded.</strong> Every rank evaluates its own
 <code>DistributedSampler</code> shard through the unwrapped network.</p>
 <div class="admonition warning">
@@ -1516,7 +1545,7 @@ modern hardware this is a large speedup at negligible quality cost.</p>
 <li><strong><code>fp32</code> → disables autocast</strong> (bit-for-bit the pre-0.5.0 behavior). This is how
   you keep training in plain fp32.</li>
 <li><code>fp16</code> → autocast + <code>GradScaler</code>. Not supported with closure optimizers
-  (<code>SAMOptimizer</code> / <code>LBFGS</code>, which do a double backward) — those fall back to
+  (<code>SAMOptimizer</code> / <code>ASAM</code> / <code>LBFGS</code>, which do a double backward) — those fall back to
   bf16 automatically.</li>
 </ul>
 <div class="admonition warning">
@@ -1558,7 +1587,7 @@ stop, the engine finishes only the DataLoader batches already dispatched for
 prefetch (without training on them), then joins workers and checks their exit codes.
 It does not read the rest of the epoch. Errors during this cleanup remain errors;
 Ctrl-C and fatal-error cleanup keep their separate paths. These stop/cleanup fixes
-are currently unreleased.</p>
+are available since 0.14.1.</p>
 <h2 id="dataloader-cpu-placement">DataLoader CPU placement<a class="headerlink" href="#dataloader-cpu-placement" title="Permanent link">&para;</a></h2>
 <p>Available since 0.14.0.</p>
 <p><code>trainer.config.numa_affinity: true</code> pins ranks near their GPUs; false leaves
@@ -1631,7 +1660,7 @@ or a guarantee of better throughput.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

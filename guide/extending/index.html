@@ -16,14 +16,14 @@
         <link rel="prev" href="../../concepts/run-anatomy/">
       
       
-        <link rel="next" href="../ddp/">
+        <link rel="next" href="../tabular/">
       
       
         
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -844,6 +844,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ddp/" class="md-nav__link">
         
   
@@ -1226,8 +1254,8 @@ together in one git repository and run echelon3 from its root:</p>
         └── ...
 </code></pre></div>
 <p>The CLI entry points (<code>echelon3 train</code>, <code>echelon3 export</code>, <code>echelon3 run</code>,
-<code>echelon3 evaluate</code>, <code>echelon3 finetune</code>) call <code>add_cwd_to_sys_path()</code> before
-echelon3 inserts the current working directory at the front of
+<code>echelon3 evaluate</code>, <code>echelon3 finetune</code>) call <code>add_cwd_to_sys_path()</code>, which inserts
+the current working directory at the front of
 <code>sys.path</code>, so a package sitting in your repo root resolves exactly like a
 built-in one.</p>
 <div class="admonition note">
@@ -1296,8 +1324,8 @@ outputs, override a single method:</p>
 </code></pre></div>
 <p>Both training and validation call it, so you never re-implement the precision
 path. <code>echelon3.trainers.pair.PairTrainer</code> is exactly this: it consumes
-<code>((base, query), gt)</code> batches, calls <code>net(base, query, return_features)</code> and
-delegates loss routing to a second hook, <code>pair_losses(heatmap, features, labels)</code>
+<code>((base, query), gt)</code> batches, calls <code>net(base, query, True)</code> positionally when
+returning features and delegates loss routing to a second hook, <code>pair_losses(heatmap, features, labels)</code>
 (default: every loss on the heatmap). A domain-specific image-in-image trainer is
 then a natural subclass that overrides only <code>pair_losses</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MyImageInImageTrainer</span><span class="p">(</span><span class="n">PairTrainer</span><span class="p">):</span>
@@ -1393,7 +1421,7 @@ is simply more importable code.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

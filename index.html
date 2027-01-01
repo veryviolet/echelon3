@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -804,6 +804,34 @@
   
   
     <li class="md-nav__item">
+      <a href="guide/tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="guide/ddp/" class="md-nav__link">
         
   
@@ -1130,6 +1158,9 @@ class and point a config at it; you never edit the framework.</p>
 <li>A <code>Trainer</code> with built-in multi-GPU (DDP — one process per GPU via <code>gpus=[...]</code>,
   no <code>torchrun</code> needed),
   multi-metric keep-best checkpointing, and multiple named validation sets.</li>
+<li>A separate <a href="guide/tabular/">fit/predict path</a> for sklearn, gradient-boosted
+  trees, and tabular models, with leak-free preprocessing and self-contained
+  inference bundles.</li>
 <li>Batteries-included generic components: folder/CSV classification datasets,
   segmentation and detection datasets, balanced/classwise/multipart dataloaders,
   an albumentations + torch preprocessing pipeline, classification/segmentation/
@@ -1149,7 +1180,8 @@ python<span class="w"> </span>examples/gen_smoke_data.py<span class="w"> </span>
 </code></pre></div>
 <p>See <a href="getting-started/installation/">Getting Started</a> to install and run your own
 config, <a href="concepts/how-it-works/">How It Works</a> for the model behind the framework,
-and <a href="guide/extending/">Extending</a> to plug in your own networks and datasets.</p>
+<a href="guide/tabular/">Tabular Models</a> for the fit/predict path, and
+<a href="guide/extending/">Extending</a> to plug in your own networks and datasets.</p>
 <h2 id="architecture-zoos">Architecture zoos<a class="headerlink" href="#architecture-zoos" title="Permanent link">&para;</a></h2>
 <p>The framework core ships only generic components. Ready-made architectures
 (real-time segmentation networks, PIDNet, U²-Net, DFANet, classic CNN backbones)
@@ -1211,7 +1243,7 @@ clone next to your configs and reference by import path — see
       <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

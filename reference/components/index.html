@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -726,6 +726,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guide/tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guide/ddp/" class="md-nav__link">
         
   
@@ -946,6 +974,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#tabular-data-module-echelon3datatabular" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabular data — module: echelon3.data.tabular
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#file-filters-module-echelon3datafilters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1176,6 +1215,17 @@
     <span class="md-ellipsis">
       
         Evaluators — module: echelon3.evaluators.*
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tabular-inference-module-echelon3inferencetabular" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabular inference — module: echelon3.inference.tabular
       
     </span>
   </a>
@@ -1303,6 +1353,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#tabular-data-module-echelon3datatabular" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabular data — module: echelon3.data.tabular
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#file-filters-module-echelon3datafilters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1540,6 +1601,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tabular-inference-module-echelon3inferencetabular" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tabular inference — module: echelon3.inference.tabular
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1648,6 +1720,25 @@ OpenCV, run <code>augment</code> then <code>preprocess</code>, and return <code>
 <p>The <code>basic</code> module also exports the base classes (<code>BasicDataset</code>,
 <code>FilesDataset</code>, <code>AllFilesDataset</code>, <code>PerClassFilesDataset</code>) you subclass when
 writing your own dataset.</p>
+<h3 id="tabular-data-module-echelon3datatabular">Tabular data — <code>module: echelon3.data.tabular</code><a class="headerlink" href="#tabular-data-module-echelon3datatabular" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TabularDataset</code></td>
+<td>Whole <code>(X, y)</code> data from CSV/TSV/Parquet/Feather/JSON, SQL, or an in-memory frame; single- or multi-target.</td>
+</tr>
+<tr>
+<td><code>TabularPreprocessor</code></td>
+<td>Fitted sklearn numeric/categorical imputation, encoding, and scaling for the estimator path.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="file-filters-module-echelon3datafilters">File filters — <code>module: echelon3.data.filters</code><a class="headerlink" href="#file-filters-module-echelon3datafilters" title="Permanent link">&para;</a></h3>
 <p>Optional <code>filter:</code> triple on a <code>FilesDataset</code> config that drops files at
 collection time.</p>
@@ -1978,6 +2069,21 @@ the stock albumentations catalog). <code>ToTensorV2</code> is appended automatic
 <td><code>Metric</code></td>
 <td>Base class for custom metrics.</td>
 </tr>
+<tr>
+<td><code>echelon3.metrics.base</code></td>
+<td><code>MultiDatasetMetric</code></td>
+<td>Base for metrics computed jointly across named test sets.</td>
+</tr>
+<tr>
+<td><code>echelon3.metrics.tabular</code></td>
+<td><code>AUC</code> / <code>Gini</code> / <code>KS</code> / <code>LogLoss</code> / <code>Accuracy</code></td>
+<td>Classification metrics for estimator models.</td>
+</tr>
+<tr>
+<td><code>echelon3.metrics.tabular</code></td>
+<td><code>MAE</code> / <code>RMSE</code> / <code>R2</code> / <code>SpearmanR</code> / <code>PearsonR</code></td>
+<td>Regression metrics for estimator models.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="networks-module-echelon3nets">Networks — <code>module: echelon3.nets.*</code><a class="headerlink" href="#networks-module-echelon3nets" title="Permanent link">&para;</a></h2>
@@ -2127,6 +2233,21 @@ the stock albumentations catalog). <code>ToTensorV2</code> is appended automatic
 <td><code>MultiHeadTrainer</code></td>
 <td><code>Trainer</code> subclass that handles dict-shaped predictions and labels.</td>
 </tr>
+<tr>
+<td><code>echelon3.trainers.pair</code></td>
+<td><code>PairTrainer</code></td>
+<td>Two-image pair inputs with the standard precision/backward path.</td>
+</tr>
+<tr>
+<td><code>echelon3.trainers.estimator</code></td>
+<td><code>EstimatorTrainer</code></td>
+<td>Single-target sklearn-compatible fit/predict models.</td>
+</tr>
+<tr>
+<td><code>echelon3.trainers.estimator</code></td>
+<td><code>MultiTargetEstimatorTrainer</code></td>
+<td>One cloned model per target, masking unlabelled rows.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="optimizers-module-echelon3optimizerssam">Optimizers — <code>module: echelon3.optimizers.sam</code><a class="headerlink" href="#optimizers-module-echelon3optimizerssam" title="Permanent link">&para;</a></h2>
@@ -2148,8 +2269,8 @@ the stock albumentations catalog). <code>ToTensorV2</code> is appended automatic
 </tr>
 </tbody>
 </table>
-<p>The baseline trainer detects <code>SAMOptimizer</code> (and <code>LBFGS</code>) and drives them with a
-closure automatically.</p>
+<p>The baseline trainer detects <code>SAMOptimizer</code>, <code>ASAM</code>, and <code>LBFGS</code> and drives them
+with a closure automatically.</p>
 <h2 id="weight-loaders-module-echelon3weightloaders">Weight loaders — <code>module: echelon3.weightloaders.*</code><a class="headerlink" href="#weight-loaders-module-echelon3weightloaders" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2287,9 +2408,33 @@ closure automatically.</p>
 <td>Evaluate a classifier and save misclassified samples to disk.</td>
 </tr>
 <tr>
+<td><code>echelon3.evaluators.pair</code></td>
+<td><code>PairEvaluator</code></td>
+<td>Evaluate pair-input networks with training-consistent forward shapes.</td>
+</tr>
+<tr>
 <td><code>echelon3.evaluators.basic</code></td>
 <td><code>Evaluator</code></td>
 <td>Base class for custom evaluators.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tabular-inference-module-echelon3inferencetabular">Tabular inference — <code>module: echelon3.inference.tabular</code><a class="headerlink" href="#tabular-inference-module-echelon3inferencetabular" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>load_bundle</code></td>
+<td>Load a trusted estimator bundle from a directory or explicit checkpoint.</td>
+</tr>
+<tr>
+<td><code>predict</code></td>
+<td>Reapply the stored feature pipeline and predict from a DataFrame, ndarray, or table path.</td>
 </tr>
 </tbody>
 </table>
@@ -2352,7 +2497,7 @@ closure automatically.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

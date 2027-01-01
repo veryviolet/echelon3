@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -844,6 +844,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guide/tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guide/ddp/" class="md-nav__link">
         
   
@@ -1194,23 +1222,32 @@ that the <code>trainer</code> section of a config makes sense.</p>
 <li><strong>Checkpoints present</strong> → load the latest, recompute the global step, re-run
   validation to re-establish the "best so far" metrics, then continue.</li>
 </ul>
-<p>Checkpoints are <code>checkpoint-&lt;N&gt;.tar</code> files holding the epoch, model <code>state_dict</code>,
-optimizer and scheduler state, and the metric objects. Re-running the same command
+<p>Before the first training epoch, the trainer validates the initial (or restored)
+weights and saves a numbered baseline whose recorded completed-epoch count is 0.
+Each checkpoint stores completed epochs, <code>global_step</code>, model/optimizer/scheduler/
+scaler state, and metric objects. Re-running the same command
 against a populated <code>target.path</code> therefore <em>resumes</em>; point it at a fresh
 directory to start over.</p>
+<p>With <code>trainer.config.save_last: true</code>, a separate <code>last.tar</code> also captures every
+complete epoch after its scheduler step, including best-metric thresholds. Explicit
+<code>trainer.config.resume_from: last</code> restores that snapshot; the default remains the
+highest numbered checkpoint. An interrupted partial epoch never overwrites <code>last.tar</code>.</p>
 <h2 id="the-epoch-loop">The epoch loop<a class="headerlink" href="#the-epoch-loop" title="Permanent link">&para;</a></h2>
 <p>For each epoch the trainer iterates the train dataloader and, at each step, calls
 <code>one_step_train</code>. A step:</p>
 <ol>
-<li>zeroes gradients,</li>
+<li>zeroes gradients at the start of an accumulation window,</li>
 <li>runs the forward pass,</li>
 <li>computes each configured loss and multiplies it by its weight,</li>
-<li>sums them into the total loss, backpropagates, and steps the optimizer,</li>
+<li>sums them, backpropagates, and steps the optimizer at the window boundary,</li>
 <li>logs per-loss values.</li>
 </ol>
+<p>With <code>grad_accum_steps: N</code>, gradients synchronize and the optimizer steps every N
+micro-batches. A shorter final window uses its actual length and is also stepped at
+epoch end; windows never leak into the next epoch.</p>
 <div class="admonition note">
 <p class="admonition-title">Optimizers that need a closure</p>
-<p>Optimizers whose class name is <code>SAMOptimizer</code> or <code>LBFGS</code> are stepped with a
+<p>Optimizers whose class name is <code>SAMOptimizer</code>, <code>ASAM</code>, or <code>LBFGS</code> are stepped with a
 closure (they evaluate the model more than once per step); everything else uses
 the standard <code>loss.backward(); optimizer.step()</code> path. This is detected
 automatically from the optimizer you configured.</p>
@@ -1260,6 +1297,9 @@ the most recent <code>target.checkpoints_to_keep</code> files.</p>
 <h2 id="other-trainers">Other trainers<a class="headerlink" href="#other-trainers" title="Permanent link">&para;</a></h2>
 <p><code>echelon3.trainers.multihead.MultiHeadTrainer</code> handles networks that emit a dict of
 per-head predictions with matching dict labels (multi-head binary segmentation).
+<code>echelon3.trainers.pair.PairTrainer</code> handles two-image inputs. The estimator family
+for fit/predict tabular models is documented in
+<a href="../../guide/tabular/">Tabular &amp; Fit/Predict Models</a>.
 Select it the same way — by pointing the <code>trainer</code> section at it. Custom trainers
 in your own repo work identically; subclass <code>Trainer</code> and reference it by import
 path.</p>
@@ -1317,7 +1357,7 @@ path.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

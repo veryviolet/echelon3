@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -706,6 +706,34 @@
     
   
     Extending with Your Own Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
   
 
     
@@ -1512,16 +1540,20 @@ echelon3<span class="w"> </span>train<span class="w"> </span>-cd<span class="w">
 <p>With none of these present it behaves exactly like <code>echelon3 train</code>.</p>
 <h3 id="echelon3-evaluate"><code>echelon3 evaluate</code><a class="headerlink" href="#echelon3-evaluate" title="Permanent link">&para;</a></h3>
 <p>Load the latest checkpoint under <code>target.path</code> and evaluate it against a single
-metric (named by <code>evaluator.metric</code>) over the <code>data.test</code> set. Reads the <code>evaluator</code>
-section of the config.</p>
+metric (named by <code>evaluator.metric</code>). <code>data.test</code> / <code>dataloaders.test</code> accept one
+set or a named mapping; each named set gets a fresh metric and its own result.
+Dataset-local <code>transform:</code> overrides work as in training. Root <code>device=cpu</code> avoids
+CUDA probing; <code>device=cuda gpus=[N]</code> selects one GPU before network construction.</p>
 <h3 id="echelon3-export"><code>echelon3 export</code><a class="headerlink" href="#echelon3-export" title="Permanent link">&para;</a></h3>
 <p>Load the latest checkpoint and run the exporters in the <code>export</code> section. The built-in
 <code>OnnxExporter</code> wraps preprocess → network → postprocess into one ONNX graph. Needs
 <code>pip install echelon3[export]</code>. See <a href="../../guide/export/">Exporting to ONNX</a>.</p>
 <h3 id="echelon3-run"><code>echelon3 run</code><a class="headerlink" href="#echelon3-run" title="Permanent link">&para;</a></h3>
 <p>Run inference over images or video with a <code>runner</code> (for example a segmentation
-overlay writer), using the checkpoint and the export preprocess/postprocess/wrapper
-from the config.</p>
+overlay writer), using the checkpoint and optional export preprocess/postprocess/
+wrapper from the config. Root <code>device: cpu</code> and <code>gpus: [N]</code> select the inference
+device; without an <code>export:</code> section, pre/postprocess are identity and no wrapper
+is applied.</p>
 <h2 id="interrupting-a-run">Interrupting a run<a class="headerlink" href="#interrupting-a-run" title="Permanent link">&para;</a></h2>
 <p><code>Ctrl-C</code> stops a run cleanly — a one-line notice and exit code 130, no traceback —
 including under multi-GPU DDP (the launcher, ranks, and DataLoader workers are all
@@ -1580,7 +1612,7 @@ reaped).</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

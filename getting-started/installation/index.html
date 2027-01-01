@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -800,6 +800,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guide/tabular/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tabular & Fit/Predict Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guide/ddp/" class="md-nav__link">
         
   
@@ -1138,6 +1166,8 @@ are kept as legacy aliases):</p>
 pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"echelon3[detection]"</span><span class="w">  </span><span class="c1"># mAP COCO eval backend (faster-coco-eval)</span>
 pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"echelon3[sam]"</span><span class="w">        </span><span class="c1"># SAMOptimizer (mosaicml)</span>
 pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"echelon3[smp]"</span><span class="w">        </span><span class="c1"># segmentation-models-pytorch losses/necks</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"echelon3[docs]"</span><span class="w">       </span><span class="c1"># build this documentation site</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"echelon3[test]"</span><span class="w">       </span><span class="c1"># pytest for the regression suite</span>
 </code></pre></div>
 <p>The corresponding modules import lazily: importing <code>echelon3</code> never fails because
 an extra is missing — you only hit an <code>ImportError</code> (with a hint) if you actually
@@ -1212,7 +1242,7 @@ minimal classifier config used throughout this documentation and in CI.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
