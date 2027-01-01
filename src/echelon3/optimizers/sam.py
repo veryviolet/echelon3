@@ -71,8 +71,9 @@ class ASAM(torch.optim.Optimizer):
         assert closure is not None, "Sharpness Aware Minimization requires closure, but it was not provided"
         closure = torch.enable_grad()(closure)  # the closure should do a full forward-backward pass
 
+        closure()  # gradients at the original weights, required before perturbation
         self.first_step(zero_grad=True)
-        closure()
+        closure()  # gradients at the perturbed weights
         self.second_step()
 
     def _grad_norm(self):

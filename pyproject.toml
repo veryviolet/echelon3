@@ -1,6 +1,6 @@
 [project]
 name = "echelon3"
-version = "0.14.1"
+version = "0.14.2"
 description = "Config-driven PyTorch training framework: assemble nets, data, losses and trainers from YAML"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -54,9 +54,9 @@ Documentation = "https://veryviolet.github.io/echelon3/"
 Changelog = "https://github.com/veryviolet/echelon3/blob/master/CHANGELOG.md"
 
 [project.scripts]
-# Единый исполняемый: echelon3 train|finetune|run|evaluate|export ...
+# Single executable: echelon3 train|finetune|run|evaluate|export ...
 echelon3 = "echelon3.cli.main:cli"
-# Временные алиасы (совместимость команд); будут удалены позже.
+# Temporary compatibility aliases; remove in a future major release.
 echelon3-train = "echelon3.cli.train:main"
 echelon3-evaluate = "echelon3.cli.evaluate:main"
 echelon3-run = "echelon3.cli.run:main"

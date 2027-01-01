@@ -55,6 +55,7 @@ nav:
       - Anatomy of a Run: concepts/run-anatomy.md
   - Guide:
       - Extending with Your Own Code: guide/extending.md
+      - Tabular & Fit/Predict Models: guide/tabular.md
       - Multi-GPU & Precision: guide/ddp.md
       - Exporting to ONNX: guide/export.md
   - Reference:

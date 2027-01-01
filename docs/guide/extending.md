@@ -54,8 +54,8 @@ my_project/
 ```
 
 The CLI entry points (`echelon3 train`, `echelon3 export`, `echelon3 run`,
-`echelon3 evaluate`, `echelon3 finetune`) call `add_cwd_to_sys_path()` before
-echelon3 inserts the current working directory at the front of
+`echelon3 evaluate`, `echelon3 finetune`) call `add_cwd_to_sys_path()`, which inserts
+the current working directory at the front of
 `sys.path`, so a package sitting in your repo root resolves exactly like a
 built-in one.
 
@@ -138,8 +138,8 @@ def compute_losses(self, source, labels, net=None):
 
 Both training and validation call it, so you never re-implement the precision
 path. `echelon3.trainers.pair.PairTrainer` is exactly this: it consumes
-`((base, query), gt)` batches, calls `net(base, query, return_features)` and
-delegates loss routing to a second hook, `pair_losses(heatmap, features, labels)`
+`((base, query), gt)` batches, calls `net(base, query, True)` positionally when
+returning features and delegates loss routing to a second hook, `pair_losses(heatmap, features, labels)`
 (default: every loss on the heatmap). A domain-specific image-in-image trainer is
 then a natural subclass that overrides only `pair_losses`:
 

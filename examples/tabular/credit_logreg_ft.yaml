@@ -1,6 +1,6 @@
-# Демонстрация feature_transform: LogisticRegression требует числа/масштаб — препроцессор
-# делает это декларативно. Смена движка (LogReg -> XGBoost/TabPFN) = смена только model:,
-# feature_transform не трогаем.
+# LogisticRegression needs scaled numeric features; the preprocessor supplies them
+# declaratively. Switching engines (LogReg -> XGBoost/TabPFN) changes only model:
+# and leaves feature_transform untouched.
 model:
   module: sklearn.linear_model
   type: LogisticRegression
@@ -13,7 +13,7 @@ feature_transform:
     num_impute: median
     scale: true
     cat_impute: most_frequent
-    encode: onehot           # категории (если есть) -> one-hot; числовые импутируются и масштабируются
+    encode: onehot           # one-hot categories; impute and scale numeric columns
 
 data:
   train: { module: echelon3.data.tabular, type: TabularDataset,

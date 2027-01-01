@@ -1,5 +1,10 @@
 # echelon3
 
+[![PyPI](https://img.shields.io/pypi/v/echelon3)](https://pypi.org/project/echelon3/)
+[![CI](https://github.com/veryviolet/echelon3/actions/workflows/ci.yml/badge.svg)](https://github.com/veryviolet/echelon3/actions/workflows/ci.yml)
+[![Documentation](https://img.shields.io/badge/docs-available-deeppurple)](https://veryviolet.github.io/echelon3/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **Describe a PyTorch training run in YAML — network, data, augmentations, losses,
 metrics, optimizer, scheduler, trainer, export — and run it with one command.**
 
@@ -26,12 +31,14 @@ target:    { path: ./out }
 ```
 
 ```bash
-echelon3 train -cd . -cn my_run     # trains, validates, keeps the best, checkpoints, resumes
+echelon3 train -cd . -cn my_run     # trains, validates, checkpoints every epoch, resumes
 ```
 
 ## What you get
 
 - **One CLI, five tasks** — `echelon3 train | finetune | evaluate | run | export`.
+- **PyTorch and fit/predict paths** — custom neural networks, plus sklearn and
+  gradient-boosted tabular models with leak-free preprocessing and inference bundles.
 - **Multi-GPU with no `torchrun`** — `gpus=[0,1,2,3]` spawns one DDP worker per GPU;
   `batch_size` is global and split across ranks automatically.
 - **bf16 mixed precision by default** on capable GPUs (`precision: fp32` to opt out),
@@ -49,6 +56,7 @@ echelon3 train -cd . -cn my_run     # trains, validates, keeps the best, checkpo
 ```bash
 pip install echelon3
 # extras: echelon3[export] (ONNX)   echelon3[detection]   echelon3[smp]
+#         echelon3[sam]             echelon3[docs]        echelon3[test]
 ```
 
 ## CLI & overrides
@@ -86,6 +94,10 @@ cd examples/segmentation
 python gen_seg_data.py --root ./seg_data
 SEG_DATA=./seg_data echelon3 train -cd . -cn segmentation_smoke device=cpu
 ```
+
+For a tabular fit/predict run, see the
+[Tabular & Fit/Predict guide](https://veryviolet.github.io/echelon3/guide/tabular/)
+and `examples/tabular/`.
 
 ## Use it from your AI coding agent
 

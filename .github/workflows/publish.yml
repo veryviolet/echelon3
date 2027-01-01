@@ -58,10 +58,15 @@ jobs:
           uv venv .venv-test --python 3.12 --seed
           .venv-test/bin/pip install --quiet torch torchvision \
             --index-url https://download.pytorch.org/whl/cpu
-          .venv-test/bin/pip install --quiet dist/*.whl
+          .venv-test/bin/pip install --quiet dist/*.whl pytest
           .venv-test/bin/echelon3 train --help > /dev/null
+          .venv-test/bin/echelon3 finetune --help > /dev/null
           .venv-test/bin/echelon3 evaluate --help > /dev/null
+          .venv-test/bin/echelon3 export --help > /dev/null
           .venv-test/bin/echelon3 run --help > /dev/null
+
+      - name: regression tests
+        run: .venv-test/bin/python -m pytest -q
 
       - name: publish to PyPI via OIDC
         uses: pypa/gh-action-pypi-publish@release/v1

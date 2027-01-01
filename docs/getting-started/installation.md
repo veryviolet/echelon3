@@ -28,6 +28,8 @@ pip install "echelon3[export]"     # ONNX export (onnx, onnxruntime)
 pip install "echelon3[detection]"  # mAP COCO eval backend (faster-coco-eval)
 pip install "echelon3[sam]"        # SAMOptimizer (mosaicml)
 pip install "echelon3[smp]"        # segmentation-models-pytorch losses/necks
+pip install "echelon3[docs]"       # build this documentation site
+pip install "echelon3[test]"       # pytest for the regression suite
 ```
 
 The corresponding modules import lazily: importing `echelon3` never fails because

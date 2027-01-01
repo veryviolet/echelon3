@@ -100,12 +100,12 @@ def _finetune(cfg: DictConfig):
     setup_warnings()  # collect warnings, summary — before each validation
     _install_sigint_flag()  # flag Ctrl-C (to distinguish a worker death from OOM)
     use_ddp = ddp.init_ddp_if_needed()
-    _tcfg = cfg.trainer.config if ('trainer' in cfg.keys() and 'config' in cfg.trainer.keys()) else {}
+    _tcfg = (cfg.trainer.config if ('trainer' in cfg.keys() and 'config' in cfg.trainer.keys()) else {}) or {}
     runtime.setup_fast_matmul(tf32=_tcfg.get('tf32', True),
                               cudnn_benchmark=_tcfg.get('cudnn_benchmark', True))
     if use_ddp:
         device = torch.device(f'cuda:{ddp.local_rank()}') \
-            if torch.cuda.is_available() else torch.device('cpu')
+            if ddp.cuda_available() else torch.device('cpu')
         device_ids = None
         if not ddp.is_main():
             sys.stdout = open(os.devnull, 'w')
@@ -173,9 +173,8 @@ def _finetune(cfg: DictConfig):
         ) else None
     )
 
-    default_lr = float(cfg.optimizer.config.lr) if (
-        'config' in cfg.optimizer.keys() and 'lr' in cfg.optimizer.config.keys()
-    ) else 1e-4
+    optimizer_cfg = cfg.optimizer.get('config') or {}
+    default_lr = float(optimizer_cfg.get('lr', 1e-4))
 
     if head_only:
         params = head_only_params(net)

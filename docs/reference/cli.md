@@ -154,8 +154,10 @@ With none of these present it behaves exactly like `echelon3 train`.
 ### `echelon3 evaluate`
 
 Load the latest checkpoint under `target.path` and evaluate it against a single
-metric (named by `evaluator.metric`) over the `data.test` set. Reads the `evaluator`
-section of the config.
+metric (named by `evaluator.metric`). `data.test` / `dataloaders.test` accept one
+set or a named mapping; each named set gets a fresh metric and its own result.
+Dataset-local `transform:` overrides work as in training. Root `device=cpu` avoids
+CUDA probing; `device=cuda gpus=[N]` selects one GPU before network construction.
 
 ### `echelon3 export`
 
@@ -166,8 +168,10 @@ Load the latest checkpoint and run the exporters in the `export` section. The bu
 ### `echelon3 run`
 
 Run inference over images or video with a `runner` (for example a segmentation
-overlay writer), using the checkpoint and the export preprocess/postprocess/wrapper
-from the config.
+overlay writer), using the checkpoint and optional export preprocess/postprocess/
+wrapper from the config. Root `device: cpu` and `gpus: [N]` select the inference
+device; without an `export:` section, pre/postprocess are identity and no wrapper
+is applied.
 
 ## Interrupting a run
 

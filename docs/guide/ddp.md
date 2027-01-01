@@ -133,9 +133,10 @@ and does not continue training without the logger.
 ### Training and validation
 
 The network is wrapped in `DistributedDataParallel` (with
-`find_unused_parameters=True` by default; set
-`trainer.config.ddp_find_unused_parameters: false` when your graph uses every
-output every step). Each rank trains on its shard and DDP all-reduces gradients.
+`find_unused_parameters=False` by default). Set
+`trainer.config.ddp_find_unused_parameters: true` only for branchy/conditional
+graphs that leave parameters unused on a step. Each rank trains on its shard and
+DDP all-reduces gradients.
 
 **Validation is symmetric and sharded.** Every rank evaluates its own
 `DistributedSampler` shard through the unwrapped network.
@@ -189,7 +190,7 @@ trainer:
 - **`fp32` → disables autocast** (bit-for-bit the pre-0.5.0 behavior). This is how
   you keep training in plain fp32.
 - `fp16` → autocast + `GradScaler`. Not supported with closure optimizers
-  (`SAMOptimizer` / `LBFGS`, which do a double backward) — those fall back to
+  (`SAMOptimizer` / `ASAM` / `LBFGS`, which do a double backward) — those fall back to
   bf16 automatically.
 
 !!! warning "The default flipped to bf16 in 0.5.0"
@@ -237,7 +238,7 @@ stop, the engine finishes only the DataLoader batches already dispatched for
 prefetch (without training on them), then joins workers and checks their exit codes.
 It does not read the rest of the epoch. Errors during this cleanup remain errors;
 Ctrl-C and fatal-error cleanup keep their separate paths. These stop/cleanup fixes
-are currently unreleased.
+are available since 0.14.1.
 
 ## DataLoader CPU placement
 

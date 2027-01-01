@@ -77,7 +77,10 @@ class MultiPartBatchSampler(BatchSampler):
         # Shard of the largest part for THIS rank; unique_batches — based on the per-rank length.
         max_idxs = self._max_part_indices()
         per_rank_max_len = len(max_idxs)
-        self.unique_batches = (per_rank_max_len + max_part_batch_size - 1) // max_part_batch_size
+        if self.drop_last:
+            self.unique_batches = per_rank_max_len // max_part_batch_size
+        else:
+            self.unique_batches = (per_rank_max_len + max_part_batch_size - 1) // max_part_batch_size
 
         self.idxs = [[] for _ in range(self.dataset.parts_num())]
         self.idxs[max_part] = max_idxs

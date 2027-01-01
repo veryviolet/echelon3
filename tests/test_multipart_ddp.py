@@ -55,6 +55,14 @@ def test_batch_sampler_single_gpu_unchanged():
     assert len(s) == 17                                  # ceil(100 / 6)
 
 
+def test_batch_sampler_drop_last_matches_iteration():
+    mp = _fake_multipart([5], [1.0])
+    sampler = MultiPartBatchSampler(mp, batch_size=2, drop_last=True, num_replicas=1, rank=0)
+    batches = list(iter(sampler))
+    assert len(sampler) == len(batches) == 2
+    assert all(len(batch) == 2 for batch in batches)
+
+
 def test_len_matches_iteration_when_last_part_is_largest():
     """__len__ == the actual number of batches from __iter__ (both via quants[max_part]). Otherwise, with
     'largest part is last + non-integer shares', len was overestimated -> total_batches lied ->

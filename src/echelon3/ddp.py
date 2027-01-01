@@ -146,6 +146,22 @@ def ddp_env_present() -> bool:
     return "RANK" in os.environ and "WORLD_SIZE" in os.environ
 
 
+def cuda_available() -> bool:
+    """Whether CUDA can actually be used, including an explicitly empty visibility mask.
+
+    ``torch.cuda.is_available()`` alone can remain true with
+    ``CUDA_VISIBLE_DEVICES=''`` on some builds; ``device_count`` is the guard that
+    prevents selecting NCCL/CUDA and then failing with an invalid device ordinal.
+    """
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if visible is not None and not any(entry.strip() for entry in visible.split(",")):
+        return False
+    try:
+        return torch.cuda.is_available() and torch.cuda.device_count() > 0
+    except Exception:
+        return False
+
+
 def init_ddp_if_needed() -> bool:
     """Initializes the process group when running under torchrun. Returns is_ddp()."""
     if ddp_env_present() and not dist.is_initialized():
@@ -155,9 +171,10 @@ def init_ddp_if_needed() -> bool:
         # a report of which rank fell out of sync. setdefault — the user may override.
         os.environ.setdefault("TORCH_NCCL_ASYNC_ERROR_HANDLING", "1")
         os.environ.setdefault("TORCH_NCCL_DESYNC_DEBUG", "1")
-        backend = "nccl" if torch.cuda.is_available() else "gloo"
+        use_cuda = cuda_available()
+        backend = "nccl" if use_cuda else "gloo"
         pg_kwargs = dict(backend=backend, timeout=_PG_TIMEOUT)
-        if torch.cuda.is_available():
+        if use_cuda:
             torch.cuda.set_device(local_rank())
             # device_id silences the c10d warning "barrier(): using the device under
             # current context" at the source (the parameter exists in recent torch).

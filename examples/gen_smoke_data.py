@@ -20,8 +20,8 @@ def generate(root: str, per_class: int, size: int = 64, seed: int = 0):
             os.makedirs(folder, exist_ok=True)
             for i in range(n):
                 # class 0: vertical stripes, class 1: horizontal stripes (+noise);
-                # структурный признак, а не яркостный — так train/eval статистики
-                # BatchNorm совпадают и смоук не зависит от running stats
+                # A structural rather than brightness signal keeps train/eval BatchNorm
+                # statistics aligned and makes the smoke independent of running stats.
                 period = int(rng.integers(4, 9))
                 phase = int(rng.integers(0, period))
                 coords = np.arange(size)

@@ -42,18 +42,20 @@ class _FakeMetric(Metric):
 
 
 class _PairDS(Dataset):
-    def __init__(self, n):
+    def __init__(self, n, label_channel=True):
         self.n = n
+        self.label_channel = label_channel
 
     def __len__(self):
         return self.n
 
     def __getitem__(self, i):
-        return (torch.zeros(3, 8, 8), torch.zeros(3, 4, 4)), torch.zeros(1, 8, 8)
+        label = torch.zeros(1, 8, 8) if self.label_channel else torch.zeros(8, 8)
+        return (torch.zeros(3, 8, 8), torch.zeros(3, 4, 4)), label
 
 
-def _evaluator(net, metric, n=4, batch_size=2, return_features=False):
-    loader = DataLoader(_PairDS(n), batch_size=batch_size)
+def _evaluator(net, metric, n=4, batch_size=2, return_features=False, label_channel=True):
+    loader = DataLoader(_PairDS(n, label_channel=label_channel), batch_size=batch_size)
     return PairEvaluator(
         net=net, dataloader=loader, metric=metric,
         preprocess=None, postprocess=None, return_features=return_features,
@@ -89,3 +91,11 @@ def test_return_features_flag_passed_positionally():
     assert seen[0][2] is True                # flag forwarded so features-returning nets work
     pred, _gt = metric.last                  # metric gets the unpacked prediction, not the tuple
     assert torch.is_tensor(pred)
+
+
+def test_single_item_batch_keeps_batch_dimension():
+    metric = _FakeMetric()
+    ev = _evaluator(_PairNet([]), metric, n=1, batch_size=1, label_channel=False)
+    ev.evaluate()
+    pred, gt = metric.last
+    assert pred.shape == gt.shape == (1, 8, 8)

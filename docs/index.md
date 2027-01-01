@@ -24,6 +24,9 @@ class and point a config at it; you never edit the framework.
 - A `Trainer` with built-in multi-GPU (DDP — one process per GPU via `gpus=[...]`,
   no `torchrun` needed),
   multi-metric keep-best checkpointing, and multiple named validation sets.
+- A separate [fit/predict path](guide/tabular.md) for sklearn, gradient-boosted
+  trees, and tabular models, with leak-free preprocessing and self-contained
+  inference bundles.
 - Batteries-included generic components: folder/CSV classification datasets,
   segmentation and detection datasets, balanced/classwise/multipart dataloaders,
   an albumentations + torch preprocessing pipeline, classification/segmentation/
@@ -49,7 +52,8 @@ SMOKE_DATA_ROOT=./smoke_data echelon3 train \
 
 See [Getting Started](getting-started/installation.md) to install and run your own
 config, [How It Works](concepts/how-it-works.md) for the model behind the framework,
-and [Extending](guide/extending.md) to plug in your own networks and datasets.
+[Tabular Models](guide/tabular.md) for the fit/predict path, and
+[Extending](guide/extending.md) to plug in your own networks and datasets.
 
 ## Architecture zoos
 

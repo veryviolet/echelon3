@@ -17,8 +17,10 @@ what goes in it, which keys are required, and which `create_*` function in
 
 | Section | Read by | Purpose |
 | --- | --- | --- |
-| `device` / `gpus` | `cli.train` | Target device (`cuda`/`cpu`) and GPU selection (multi → DDP) |
+| `device` / `gpus` | `cli.train`, `cli.finetune`, `cli.evaluate`, `cli.run` | Target device and GPU selection (multi-GPU train/finetune → DDP) |
 | `net` | `create_net` | The network (nested triples for backbone/head/neck) |
+| `model` | `create_universal` | Fit/predict estimator (alternative to `net`, no SGD sections) |
+| `feature_transform` | `create_universal` | Fitted tabular preprocessing for the estimator path (optional) |
 | `weights_loader` | `create_universal` | How to load `net.weights` (optional) |
 | `data` | `create_datasets` | Train dataset + one or many test datasets |
 | `transform` | `create_augments`, `create_preprocesses` | Albumentations augment + tensor preprocess |
@@ -35,6 +37,12 @@ what goes in it, which keys are required, and which `create_*` function in
 | `evaluator` | `create_evaluator` | Post-training evaluation (optional) |
 | `init_from` / `finetune` | `cli.finetune` | Warm-start, freezing, param groups (optional) |
 
+!!! note "Two training paths"
+    A config with `net:` uses the SGD path documented below. A config with `model:`
+    and no `net:` uses the fit/predict estimator path; see
+    [Tabular & Fit/Predict Models](../guide/tabular.md). The estimator path does
+    not use `optimizer`, `loss`, `dataloaders`, or `scheduler`.
+
 ## `device` / `gpus`
 
 Plain scalars/lists, not triples. `device` defaults to `cuda` (falls back to `cpu`
@@ -48,7 +56,7 @@ device: cuda
 gpus: [0, 1]
 ```
 
-!!! warning "Ignored under DDP"
+!!! warning "Ignored under external torchrun"
     When launched with `torchrun`, both keys are ignored — one process owns one
     GPU chosen by `LOCAL_RANK`, and visibility comes from `CUDA_VISIBLE_DEVICES`.
     See [Multi-GPU Training](../guide/ddp.md).
@@ -266,7 +274,7 @@ loaders as usual. Datasets still receive and must apply `augment`/`preprocess`.
 ## `loss`
 
 A **list** — each item is a single-key mapping `name -> triple`. Beyond the
-usual `module`/`type`/`config`, each item requires a `weight`. `create_loss`
+usual `module`/`type`/`config`, each item may set a `weight` (default `1.0`). `create_loss`
 returns `{name: (loss_instance, weight)}`; the trainer computes
 `sum(weight * loss(pred, target))`.
 
@@ -284,8 +292,7 @@ loss:
       config: { m: 0.35, idx: 1 }
 ```
 
-`config` is optional (a loss with no constructor args can omit it); `weight` is
-not.
+Both `config` and `weight` are optional.
 
 ## `metrics`
 
@@ -329,6 +336,11 @@ dataloaders:
 
 echelon3 also ships custom loaders you can drop in here — e.g.
 `echelon3.dataloaders.balance.BalancedDataLoader` for class-balanced batches.
+
+With `num_workers > 0`, train loaders default to `persistent_workers: true`;
+test loaders preserve the configured value (PyTorch defaults to false).
+`threads_per_worker` defaults to 1. `collate_fn` may itself be a
+`module`/`type`/`config` component, including during standalone `evaluate`.
 
 ### Worker CPU affinity
 
@@ -418,6 +430,15 @@ built-in `echelon3.trainers.baseline.Trainer` the useful `config` keys are:
 | `save_last` | Save `target.path/last.tar` after each complete epoch (default `false`). |
 | `resume_from` | `latest` (default): highest numbered checkpoint; `last`: explicitly load `last.tar`. |
 | `metrics_on` | Map `metric_name -> test_dataset_name` for named test sets. |
+| `precision` | `auto`, `bf16`, `fp16`, or `fp32`. |
+| `compile`, `compile_mode` | Optional `torch.compile` and its mode. |
+| `tf32`, `cudnn_benchmark` | Fast-matmul/autotune controls (default true). |
+| `grad_accum_steps` | Micro-batches per optimizer step; short epoch-final windows also step. |
+| `ddp_comm` | Gradient compression: `none`, `bf16`, or `fp16`. |
+| `ddp_gradient_as_bucket_view` | DDP bucket views (default true). |
+| `ddp_find_unused_parameters` | Enable only for branchy graphs (default false). |
+| `numa_affinity` | Best-effort rank-to-GPU-local NUMA pinning. |
+| `profile` | Optional short `torch.profiler` window (`wait`, `warmup`, `active`, etc.). |
 
 `keep_best_on` accepts a bare metric/loss name, a list, or a directional/tolerance
 mapping. A loss defaults to `low`, a metric to `high`; an explicit `direction` wins.
@@ -507,9 +528,14 @@ restarts optimizer/scheduler/counters according to the config.
 changes the default weight selection for evaluate/export. Resume from last keeps
 the previous best thresholds and does not save its initial validation as a new
 numbered checkpoint. Like existing snapshots, last does not persist RNG state or
-partially accumulated gradients; use an epoch length divisible by
-`grad_accum_steps` when continuing an accumulation run without discarding a
-partial window. Exact stochastic replay is not implied.
+partially accumulated gradients, so an interrupted partial accumulation window is
+not restored. At a normal epoch end, a short final window is scaled by its actual
+length and stepped (since 0.14.2). Exact stochastic replay is not implied.
+
+!!! warning "Load only trusted checkpoints"
+    Full training checkpoints and estimator bundles can contain pickled Python
+    objects and are loaded with `weights_only=False`. Load files only from sources
+    you trust; ONNX export does not require deserializing arbitrary estimator models.
 
 ## `mlops` (optional)
 
@@ -551,8 +577,10 @@ export:
 
 Read by `echelon3 run` via `create_universal(cfg.runner)`. The runner processes
 a folder of images or a video through `preprocess -> net -> postprocess`. It
-reuses `export.preprocess` / `export.postprocess`, and an optional
+reuses optional `export.preprocess` / `export.postprocess`, and an optional
 `export.wrapper` triple (e.g. `echelon3.wrappers.spatial.PadToMultiplier`).
+Without `export:`, pre/postprocess are identity and no wrapper is applied. Root
+`device` / `gpus[0]` select the inference device.
 
 ```yaml
 runner:
@@ -628,11 +656,11 @@ data:
   train:
     module: echelon3.data.imageclassifier
     type: FoldersHiveImageClassifierDataset
-    config: { classes: 2, folder: ${oc.env:SMOKE_DATA_ROOT,./smoke_data}/train, wildcards: ['*.png'] }
+    config: { classes: 2, folder: "${oc.env:SMOKE_DATA_ROOT,./smoke_data}/train", wildcards: ['*.png'] }
   test:
     module: echelon3.data.imageclassifier
     type: FoldersHiveImageClassifierDataset
-    config: { classes: 2, folder: ${oc.env:SMOKE_DATA_ROOT,./smoke_data}/test, wildcards: ['*.png'] }
+    config: { classes: 2, folder: "${oc.env:SMOKE_DATA_ROOT,./smoke_data}/test", wildcards: ['*.png'] }
 
 transform:
   train:

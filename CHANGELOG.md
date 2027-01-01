@@ -4,6 +4,44 @@ All notable changes to **echelon3** are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; versions
 follow [SemVer](https://semver.org/) once 1.0.0 ships.
 
+## 0.14.2 — 2027-01-02
+
+### Fixed
+
+- Gradient accumulation now steps a short final window at epoch end, normalized by
+  its actual length, with DDP synchronization on the last micro-batch. Windows no
+  longer leak stale gradients into the next epoch. `ASAM` now uses the closure
+  training path and performs the required pre-perturbation forward/backward.
+- Validation preserves the batch dimension for single-sample classification and
+  pair batches while still removing singleton non-batch dimensions. Requesting
+  more validations than batches still validates the epoch end; non-positive
+  frequencies fail fast. Missing tracked values warn without saving checkpoints,
+  and counter-based metric resets preserve device and dtype.
+- Estimator `eval_set` uses the fitted feature transform. Fit retries are limited
+  to explicitly rejected auto-added keywords; categorical names cannot target a
+  transformed matrix. Multi-target fitting preserves supervised-transform labels,
+  supports string targets and masked sample weights, and rejects silently ignored
+  automatic fit options.
+- `echelon3 run` honors root `device`/`gpus`, loads checkpoints on CPU, and works
+  without an `export:` section. Standalone `evaluate` resolves component collate
+  functions. Explicit null component configs, train-only loader construction,
+  `trainable_only` parameter groups, and frozen head-only parameters are handled.
+- Multipart `drop_last=True` now makes `__len__` match actual iteration. Tabular
+  bundle discovery ignores unrelated `checkpoint-*.tar` names. Empty CUDA
+  visibility correctly selects CPU/Gloo instead of attempting CUDA device setup.
+- The native profiling test probe accepts one GPU as well as multi-GPU DDP.
+
+### Documentation
+
+- Added a complete tabular/fit-predict guide, inference bundle security guidance,
+  missing component catalog entries, current trainer/DataLoader options, README
+  badges, and corrected YAML interpolation examples and DDP defaults.
+
+### CI
+
+- PyPI publishing now runs the full regression suite before upload; docs deploy
+  requires a strict MkDocs build, and all five CLI subcommands receive help smoke tests.
+
 ## 0.14.1 — 2026-11-03
 
 ### Fixed

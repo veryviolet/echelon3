@@ -79,7 +79,8 @@ def main(folder, command):
     from echelon3.cli.train import _train, trainer_app
     from echelon3.cli.finetune import _finetune, finetune_app
     if native_gpus:
-        assert len(cfg.gpus) in (2, 4) and len(set(cfg.gpus)) == len(cfg.gpus)
+        # Native CUDA profiling supports one GPU as well as multi-GPU DDP.
+        assert len(cfg.gpus) >= 1 and len(set(cfg.gpus)) == len(cfg.gpus)
         (trainer_app if command == 'train' else finetune_app)(cfg)
         return
     from torch.distributed.launcher.api import LaunchConfig, elastic_launch

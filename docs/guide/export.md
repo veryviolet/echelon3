@@ -86,7 +86,7 @@ export:
       module: echelon3.exporters.onnx
       type: OnnxExporter
       config:
-        target: ${oc.env:SMOKE_TARGET,./targets/smoke}/smoke.onnx
+        target: "${oc.env:SMOKE_TARGET,./targets/smoke}/smoke.onnx"
         input_names: [images]
         output_names: [logits]
         input_shape: [1, 3, 64, 64]

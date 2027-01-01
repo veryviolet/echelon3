@@ -13,24 +13,35 @@ that the `trainer` section of a config makes sense.
 - **Checkpoints present** → load the latest, recompute the global step, re-run
   validation to re-establish the "best so far" metrics, then continue.
 
-Checkpoints are `checkpoint-<N>.tar` files holding the epoch, model `state_dict`,
-optimizer and scheduler state, and the metric objects. Re-running the same command
+Before the first training epoch, the trainer validates the initial (or restored)
+weights and saves a numbered baseline whose recorded completed-epoch count is 0.
+Each checkpoint stores completed epochs, `global_step`, model/optimizer/scheduler/
+scaler state, and metric objects. Re-running the same command
 against a populated `target.path` therefore *resumes*; point it at a fresh
 directory to start over.
+
+With `trainer.config.save_last: true`, a separate `last.tar` also captures every
+complete epoch after its scheduler step, including best-metric thresholds. Explicit
+`trainer.config.resume_from: last` restores that snapshot; the default remains the
+highest numbered checkpoint. An interrupted partial epoch never overwrites `last.tar`.
 
 ## The epoch loop
 
 For each epoch the trainer iterates the train dataloader and, at each step, calls
 `one_step_train`. A step:
 
-1. zeroes gradients,
+1. zeroes gradients at the start of an accumulation window,
 2. runs the forward pass,
 3. computes each configured loss and multiplies it by its weight,
-4. sums them into the total loss, backpropagates, and steps the optimizer,
+4. sums them, backpropagates, and steps the optimizer at the window boundary,
 5. logs per-loss values.
 
+With `grad_accum_steps: N`, gradients synchronize and the optimizer steps every N
+micro-batches. A shorter final window uses its actual length and is also stepped at
+epoch end; windows never leak into the next epoch.
+
 !!! note "Optimizers that need a closure"
-    Optimizers whose class name is `SAMOptimizer` or `LBFGS` are stepped with a
+    Optimizers whose class name is `SAMOptimizer`, `ASAM`, or `LBFGS` are stepped with a
     closure (they evaluate the model more than once per step); everything else uses
     the standard `loss.backward(); optimizer.step()` path. This is detected
     automatically from the optimizer you configured.
@@ -89,6 +100,9 @@ trainer:
 
 `echelon3.trainers.multihead.MultiHeadTrainer` handles networks that emit a dict of
 per-head predictions with matching dict labels (multi-head binary segmentation).
+`echelon3.trainers.pair.PairTrainer` handles two-image inputs. The estimator family
+for fit/predict tabular models is documented in
+[Tabular & Fit/Predict Models](../guide/tabular.md).
 Select it the same way — by pointing the `trainer` section at it. Custom trainers
 in your own repo work identically; subclass `Trainer` and reference it by import
 path.

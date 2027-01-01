@@ -214,10 +214,13 @@ class Trainer:
         # N × batch_size). Under DDP the gradient all-reduce is skipped (no_sync) on the
         # N-1 non-boundary micro-steps and done ONCE per window — the biggest lever on a
         # bandwidth-limited interconnect (PCIe without NVLink), where the per-step all-reduce
-        # is otherwise exposed for small nets. `_micro_step` counts micro-batches continuously.
-        # Note: the /N loss scaling equals a true N× batch only when the micro-batches are
-        # equal-sized (the usual drop_last / even-shard case); a smaller trailing micro-batch
-        # is slightly under-weighted — the standard accumulation caveat.
+        # is otherwise exposed for small nets. `_micro_step` counts micro-batches within
+        # the current epoch.
+        # Each epoch is divided into independent windows. A shorter final window is
+        # normalized by its actual length and stepped on the epoch's last micro-batch,
+        # so pending gradients are neither dropped nor carried into the next epoch.
+        # As usual, a smaller final micro-batch is only approximately equivalent to a
+        # single larger batch when micro-batch sample counts differ.
         self._grad_accum_steps = max(1, int(kwargs.get("grad_accum_steps", 1)))
         if self._grad_accum_steps > 1 and self._optimizer_uses_closure():
             if ddp.is_main():
@@ -229,6 +232,7 @@ class Trainer:
                   "unused-param detection across a no_sync window can misreduce gradients; "
                   "verify your results or avoid the combination.")
         self._micro_step = 0
+        self._current_window_steps = self._grad_accum_steps
         self._scheduler = scheduler
         self._epochs = epochs
         self._keep_best_on = keep_best_on
@@ -237,7 +241,9 @@ class Trainer:
                 "trainer.config.high_is_better was removed in 0.11.0. keep_best direction is "
                 "now per-metric: a loss defaults to 'low' (minimise) and a metric to 'high' "
                 "(maximise); override with keep_best_on: {<name>: {direction: high|low}}.")
-        self._times_to_validate_per_epoch = times_to_validate_per_epoch
+        self._times_to_validate_per_epoch = int(times_to_validate_per_epoch)
+        if self._times_to_validate_per_epoch < 1:
+            raise ValueError('times_to_validate_per_epoch must be a positive integer')
         self._ckpt_manager = ckpt_manager
         # Only rank 0 logs (in DDP non-main ranks get a stub).
         self._logger = mlops_logger if (mlops_logger is not None and ddp.is_main()) \
@@ -399,7 +405,7 @@ class Trainer:
         )
         os.makedirs(self._profile_dir, exist_ok=True)
         activities = [ProfilerActivity.CPU]
-        if torch.cuda.is_available():
+        if ddp.cuda_available():
             activities.append(ProfilerActivity.CUDA)
         _handler = tensorboard_trace_handler(self._profile_dir)
 
@@ -471,7 +477,7 @@ class Trainer:
 
     def _optimizer_uses_closure(self) -> bool:
         name = self._optimizer.__class__.__name__
-        return name in ("SAMOptimizer", "LBFGS")
+        return name in ("SAMOptimizer", "ASAM", "LBFGS")
 
     def close(self):
         """Stop persistent DataLoader workers even while a traceback holds the iterator."""
@@ -565,7 +571,10 @@ class Trainer:
 
     def one_step_train(self, source, labels):
         accum = self._grad_accum_steps
-        at_boundary = ((self._micro_step + 1) % accum == 0)   # optimizer steps here
+        window_steps = self._current_window_steps
+        # The final window of an epoch may be shorter. Its last micro-batch must
+        # synchronize DDP gradients and take an optimizer step just like a full window.
+        at_boundary = ((self._micro_step % accum) + 1 == window_steps)
         window_start = (self._micro_step % accum == 0)        # zero grads here
 
         def closure(**kwargs):
@@ -583,8 +592,8 @@ class Trainer:
                     total_loss = torch.sum(
                         torch.stack([ls[0] * ls[1] for ls in losses_values.values()])
                     )
-                    if accum > 1:
-                        total_loss = total_loss / accum   # mean over the window == a N× batch
+                    if window_steps > 1:
+                        total_loss = total_loss / window_steps
                 # backward — outside autocast; for fp16 we scale gradients with the scaler.
                 if self._scaler.is_enabled():
                     self._scaler.scale(total_loss).backward()
@@ -650,12 +659,20 @@ class Trainer:
         if self._resume_from != 'last':
             self.recalculate_start_of_epoch_global_step()
 
+        # Accumulation windows never cross an epoch boundary. Resetting the local
+        # micro-step also makes a resumed run independent of stale, unsaved gradients.
+        self._micro_step = 0
         batches_done = 0
+        validations_per_epoch = max(1, min(self._times_to_validate_per_epoch, total_batches))
         train_iterator = iter(self._train_loader)
         for batch, (source, labels) in enumerate(train_iterator):
 
             source, labels = self.set_to_device(source, labels)
 
+            window_start_batch = (batch // self._grad_accum_steps) * self._grad_accum_steps
+            self._current_window_steps = min(
+                self._grad_accum_steps, total_batches - window_start_batch
+            )
             self.one_step_train(source, labels)
 
             self._global_step += 1
@@ -674,9 +691,9 @@ class Trainer:
                 break   # dedicated profiling run: window done (see train())
 
             if (
-                (batch + 1 - (total_batches % self._times_to_validate_per_epoch)) != 0
-                and (batch + 1 - (total_batches % self._times_to_validate_per_epoch))
-                % max(1, total_batches // self._times_to_validate_per_epoch)
+                (batch + 1 - (total_batches % validations_per_epoch)) != 0
+                and (batch + 1 - (total_batches % validations_per_epoch))
+                % max(1, total_batches // validations_per_epoch)
                 == 0
             ):
 
@@ -905,6 +922,15 @@ class Trainer:
 
         # After the dist sync of metrics the values are identical on all ranks — the keep-best
         # logic runs the same everywhere, and saving is gated in save_checkpoint.
+
+        # A declared key that produced no value must never fall through the initial
+        # baseline branch and silently turn into save-on-every-validation.
+        if self._keep_best_config:
+            computed = self._current_metrics_all or {}
+            missing = [name for name in self._keep_best_config if name not in computed]
+            if missing:
+                self._warn_missing_keep_best(missing)
+                return
 
         # if keep_best_on is not set — save every time
         if self._keep_best_config is None or not self._keep_best_config:
@@ -1135,8 +1161,13 @@ class Trainer:
                         if isinstance(preds_for_metric, torch.Tensor) and isinstance(
                             labels, torch.Tensor
                         ):
-                            if preds_for_metric.dim() != labels.dim():
-                                preds_for_metric = preds_for_metric.squeeze()
+                            # Remove singleton non-batch dimensions (e.g. a binary
+                            # channel), never dimension 0: batch size 1 is still a batch.
+                            for dim in range(preds_for_metric.dim() - 1, 0, -1):
+                                if preds_for_metric.dim() <= labels.dim():
+                                    break
+                                if preds_for_metric.size(dim) == 1:
+                                    preds_for_metric = preds_for_metric.squeeze(dim)
                         m.update(preds_for_metric, labels)
 
                     # MultiDatasetMetric whose roster includes the current loader: accumulate

@@ -87,23 +87,44 @@ class EstimatorTrainer:
             Xtr = self.feature_transform.fit_transform(Xtr, ytr)
 
         fit_kwargs = dict(self.fit_kwargs)
+        auto_fit_keys = set()
+        if self.use_categorical and self.feature_transform is not None:
+            raise ValueError(
+                "EstimatorTrainer: use_categorical cannot be combined with feature_transform. "
+                "Native categorical names refer to the source dataframe, not the transformed "
+                "feature matrix; choose one preprocessing strategy.")
         if self.use_categorical and getattr(self.train_data, "categorical", None):
-            fit_kwargs.setdefault("cat_features", list(self.train_data.categorical))
+            if "cat_features" not in fit_kwargs:
+                fit_kwargs["cat_features"] = list(self.train_data.categorical)
+                auto_fit_keys.add("cat_features")
         if self.eval_set and self.test_data:
             first = next(iter(self.test_data.values()))
             Xv, yv = first.Xy()
             if yv is not None:
-                fit_kwargs.setdefault("eval_set", [(Xv, yv)])
+                if self.feature_transform is not None:
+                    # fit() receives transformed training features, so its eval_set must
+                    # use the same fitted pipeline as training and subsequent evaluation.
+                    Xv = self.feature_transform.transform(Xv)
+                if "eval_set" not in fit_kwargs:
+                    fit_kwargs["eval_set"] = [(Xv, yv)]
+                    auto_fit_keys.add("eval_set")
 
         n_feat = len(getattr(self.train_data, "feature_names", []) or [])
         print(f"--> Fitting {type(self.model).__name__} on {len(Xtr)} rows, {n_feat} source features...")
         try:
             self.model.fit(Xtr, ytr, **fit_kwargs)
-        except TypeError:
-            # The model did not accept the AUTO-added eval_set/cat_features — drop only those
-            # (keep the user's config.fit_kwargs) and refit.
-            stripped = {k: v for k, v in fit_kwargs.items() if k not in ("eval_set", "cat_features")}
-            print("--> model.fit rejected eval_set/cat_features — refitting without them")
+        except TypeError as exc:
+            # Retry only when Python explicitly rejected an AUTO-added keyword.
+            # A TypeError raised inside fit (or for a user-supplied kwarg) is a real
+            # failure and must not trigger a second, partially repeated fit.
+            message = str(exc)
+            rejected = "unexpected keyword argument" in message and any(
+                f"'{key}'" in message or f'"{key}"' in message for key in auto_fit_keys
+            )
+            if not rejected:
+                raise
+            stripped = {k: v for k, v in fit_kwargs.items() if k not in auto_fit_keys}
+            print(f"--> model.fit rejected auto-added {sorted(auto_fit_keys)} — refitting without them")
             self.model.fit(Xtr, ytr, **stripped)
         print(Fore.LIGHTGREEN_EX + "--> Fitted." + Fore.CYAN)
 
@@ -170,11 +191,18 @@ class MultiTargetEstimatorTrainer(EstimatorTrainer):
     ``feature_transform`` (e.g. SmilesFeaturizer) is fitted ONCE and reused.
     Bundle: ``{target: model}`` + the shared feature_transform.
 
-    Same config as EstimatorTrainer, but ``data.*.config.target`` is a LIST of endpoints.
+    `fit_kwargs` are forwarded; a 1-D `sample_weight` is masked per target.
+    Automatic `eval_set` / `use_categorical` are rejected explicitly rather than
+    silently ignored (per-target validation/categorical semantics are model-specific).
     """
 
     def train(self):
         from sklearn.base import clone
+
+        if self.eval_set or self.use_categorical:
+            raise ValueError(
+                "MultiTargetEstimatorTrainer does not support automatic eval_set or "
+                "use_categorical; configure single-target runs for those options")
 
         X, _ = self.train_data.Xy()
         Y = self.train_data.y_frame()
@@ -184,7 +212,7 @@ class MultiTargetEstimatorTrainer(EstimatorTrainer):
 
         if self.feature_transform is not None:
             print(f"--> Fitting feature_transform ({type(self.feature_transform).__name__})...")
-            Xt = np.asarray(self.feature_transform.fit_transform(X, None))
+            Xt = np.asarray(self.feature_transform.fit_transform(X, Y))
         else:
             Xt = np.asarray(X)
 
@@ -196,20 +224,25 @@ class MultiTargetEstimatorTrainer(EstimatorTrainer):
 
         models, results = {}, {name: {} for name in self.test_data}
         for t in targets:
-            yt = np.asarray(Y[t], dtype=float)
-            mask = ~np.isnan(yt)
+            yt = np.asarray(Y[t])
+            mask = Y[t].notna().to_numpy()
             if mask.sum() == 0:
                 print(f"--> [{t}] no labelled rows in train — skipping this target")
                 continue
             model = clone(self.model)
             print(f"--> [{t}] fitting on {int(mask.sum())} labelled rows...")
-            model.fit(Xt[mask], yt[mask])
+            fit_kwargs = dict(self.fit_kwargs)
+            sample_weight = fit_kwargs.get("sample_weight")
+            if sample_weight is not None and np.ndim(sample_weight) == 1 \
+                    and len(sample_weight) == len(mask):
+                fit_kwargs["sample_weight"] = np.asarray(sample_weight)[mask]
+            model.fit(Xt[mask], yt[mask], **fit_kwargs)
             models[t] = model
             for name, (Xvt, Yv) in prepared.items():
                 if Yv is None or t not in Yv:
                     continue
-                yv = np.asarray(Yv[t], dtype=float)
-                vmask = ~np.isnan(yv)
+                yv = np.asarray(Yv[t])
+                vmask = Yv[t].notna().to_numpy()
                 if vmask.sum() == 0:
                     continue
                 preds = self._scores(Xvt[vmask], model=model)

@@ -51,7 +51,7 @@ def _cfg_kwargs(config) -> dict:
     """kwargs from the ``config`` block. A SINGLE rule across the whole framework: the
     ``config`` block is optional for ANY component — if it is absent, the constructor
     is called without extra arguments (not "sometimes optional, sometimes not")."""
-    return dict(config.config) if 'config' in config.keys() else {}
+    return dict(config.config) if config.get('config') is not None else {}
 
 
 def create_universal(config: DictConfig):
@@ -307,7 +307,16 @@ def create_optimizer(config: DictConfig, params):
     opt_kwargs = _cfg_kwargs(config)
     trainable_only = bool(opt_kwargs.pop('trainable_only', False))
     if trainable_only:
-        params = (p for p in params if p.requires_grad)
+        params = list(params)
+        if params and isinstance(params[0], Mapping):
+            groups = []
+            for group in params:
+                filtered = [p for p in group['params'] if p.requires_grad]
+                if filtered:
+                    groups.append({**group, 'params': filtered})
+            params = groups
+        else:
+            params = [p for p in params if p.requires_grad]
     opt = opt_type(params=params, **opt_kwargs)
     return opt
 
@@ -320,7 +329,8 @@ def create_scheduler(config: DictConfig, optimizer: torch.optim.Optimizer):
 
 def create_single_dataloader(config: DictConfig, dataset):
     dataloader_type = get_attr_from_module(config.module, config.type)
-    kwargs = _cfg_kwargs(config)
+    kwargs = (OmegaConf.to_container(config.config, resolve=True)
+              if config.get('config') is not None else {})
     # threads_per_worker is not a DataLoader kwarg — pop it (else the constructor raises
     # TypeError) and use it to cap the workers' intra-op threads, so the `evaluate` path gets
     # the same oversubscription fix as `train` (see create_dataloaders / _pdeathsig_worker_init).
@@ -328,6 +338,7 @@ def create_single_dataloader(config: DictConfig, dataset):
     cpus = resolve_worker_affinity(kwargs.pop('worker_cpu_affinity', None))
     if int(kwargs.get('num_workers', 0) or 0) > 0:
         kwargs['worker_init_fn'] = _worker_init_fn(kwargs.get('worker_init_fn'), threads, cpus)
+    _resolve_collate(kwargs)
     return dataloader_type(dataset=dataset, **kwargs)
 
 
@@ -426,7 +437,8 @@ def create_dataloaders(config: DictConfig, train_dataset, test_dataset):
     """
     # train — always single
     train_dataloader_type = get_attr_from_module(config.train.module, config.train.type)
-    train_cfg = OmegaConf.to_container(config.train.config, resolve=True) if 'config' in config.train else {}
+    train_cfg = (OmegaConf.to_container(config.train.config, resolve=True)
+                 if config.train.get('config') is not None else {})
 
     if ddp.is_ddp():
         # Config semantics are preserved: batch_size is global, we split it across ranks.
@@ -477,6 +489,7 @@ def create_dataloaders(config: DictConfig, train_dataset, test_dataset):
 
     def _test_cfg(sub_cfg, dataset):
         cfg = OmegaConf.to_container(sub_cfg, resolve=True) if sub_cfg is not None else {}
+        cfg = cfg or {}
         if ddp.is_ddp():
             # Symmetric validation: each rank computes its own shard, and metrics
             # are aggregated by torchmetrics (dist_reduce_fx). Keep parallel data
@@ -511,6 +524,9 @@ def create_dataloaders(config: DictConfig, train_dataset, test_dataset):
             test_dataloaders[name] = test_dataloader_type(dataset=ds, **_test_cfg(sub_cfg.config if 'config' in sub_cfg else None, ds))
             _require_multipart_loader(ds, test_dataloaders[name])
         return train_dataloader, test_dataloaders
+    # No validation data is valid for training-only runs and direct creator calls.
+    elif test_dataset is None:
+        return train_dataloader, None
     else:
         # single test dataset (legacy format)
         test_dataloader_type = get_attr_from_module(config.test.module, config.test.type)

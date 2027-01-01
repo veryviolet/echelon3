@@ -71,11 +71,15 @@ class PairEvaluator(Evaluator):
                 prediction = self._forward(base, query)
                 # Feed the metric exactly as training's validate() does, so an eval score
                 # matches the train-time validation score: cast to fp32 (autocast may return
-                # bf16/fp16), and squeeze a trailing singleton dim mismatch vs gt.
+                # bf16/fp16), and squeeze non-batch singleton dims without dropping
+                # the batch axis when batch_size=1.
                 prediction = runtime.to_float32(prediction)
-                if isinstance(prediction, torch.Tensor) and isinstance(gt, torch.Tensor) \
-                        and prediction.dim() != gt.dim():
-                    prediction = prediction.squeeze()
+                if isinstance(prediction, torch.Tensor) and isinstance(gt, torch.Tensor):
+                    for dim in range(prediction.dim() - 1, 0, -1):
+                        if prediction.dim() <= gt.dim():
+                            break
+                        if prediction.size(dim) == 1:
+                            prediction = prediction.squeeze(dim)
                 self.metric.update(prediction, gt)
                 progress.update(1)
         progress.close()

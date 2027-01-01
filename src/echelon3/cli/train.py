@@ -129,14 +129,14 @@ def _train(cfg: DictConfig):
     use_ddp = ddp.init_ddp_if_needed()
 
     # TF32 matmul + cuDNN autotune (process-level) — before the network is created.
-    _tcfg = cfg.trainer.config if ('trainer' in cfg.keys() and 'config' in cfg.trainer.keys()) else {}
+    _tcfg = (cfg.trainer.config if ('trainer' in cfg.keys() and 'config' in cfg.trainer.keys()) else {}) or {}
     runtime.setup_fast_matmul(tf32=_tcfg.get('tf32', True),
                               cudnn_benchmark=_tcfg.get('cudnn_benchmark', True))
     if use_ddp:
         # One process = one GPU; cfg.device/device_ids are ignored, GPU visibility
         # is set via CUDA_VISIBLE_DEVICES before torchrun.
         device = torch.device(f'cuda:{ddp.local_rank()}') \
-            if torch.cuda.is_available() else torch.device('cpu')
+            if ddp.cuda_available() else torch.device('cpu')
         device_ids = None
         if not ddp.is_main():
             sys.stdout = open(os.devnull, 'w')  # only rank 0 prints
@@ -273,12 +273,15 @@ def _train(cfg: DictConfig):
 
     # net.weights inits the net, but auto-resume (checkpoints already in target.path) loads the
     # checkpoint's model state on top and DISCARDS that init — silently, so make it loud.
-    if 'weights' in cfg.net.keys() and getattr(ckpt_manager, 'idxs', None):
+    resume_last = (_tcfg.get('resume_from', 'latest') == 'last'
+                   and os.path.isfile(os.path.join(str(cfg.target.path), 'last.tar')))
+    if 'weights' in cfg.net.keys() and (getattr(ckpt_manager, 'idxs', None) or resume_last):
+        resume_detail = ('last.tar (resume_from=last)' if resume_last
+                         else f'the latest of checkpoints {sorted(ckpt_manager.idxs)}')
         print(Fore.YELLOW, end='')
         print(f'--> WARNING: net.weights ({cfg.net.weights}) is OVERRIDDEN by auto-resume — '
-              f'target.path already holds checkpoints {sorted(ckpt_manager.idxs)}, so training '
-              f'resumes from the latest and the net.weights init is discarded. Clear/move '
-              f'target.path to start from net.weights instead.')
+              f'target.path resumes from {resume_detail}, so the net.weights init is discarded. '
+              f'Clear/move target.path to start from net.weights instead.')
         print(Fore.CYAN, end='')
 
     print(f'--> Initializing mlops logger... ')

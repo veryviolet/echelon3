@@ -52,7 +52,8 @@ class Metric:
     Leave ``_counters`` empty to manage state by hand (lists, arbitrary-shape tensors, …) —
     then you override ``reset`` yourself (and ``dist_reduce`` if the state needs DDP syncing).
 
-    Counter contract: ``reset()`` creates each counter as a float64 scalar **on CPU**;
+    Counter contract: ``reset()`` creates each counter as a float64 scalar, initially on CPU;
+    after ``.to(...)`` it preserves the selected device and dtype across later resets.
     ``update()`` must move it onto the batch device (``self.total = self.total.to(dev) + …``,
     as above) so ``dist_reduce()``'s NCCL all-reduce runs on device tensors — a counter left
     on CPU would fail the NCCL collective under DDP."""
@@ -62,10 +63,13 @@ class Metric:
     _counters: tuple = ()
 
     def reset(self):
-        """Zero the declared ``_counters`` (float64 scalars). Metrics without ``_counters``
-        override this to reset their own state (the base is then a no-op)."""
+        """Zero the declared ``_counters`` without undoing a previous ``.to(...)``.
+        Metrics without ``_counters`` override this to reset their own state."""
         for name in self._counters:
-            setattr(self, name, torch.zeros((), dtype=torch.float64))
+            current = getattr(self, name, None)
+            kwargs = ({"dtype": current.dtype, "device": current.device}
+                      if isinstance(current, torch.Tensor) else {"dtype": torch.float64})
+            setattr(self, name, torch.zeros((), **kwargs))
 
     def to(self, *args, **kwargs):
         # Custom metrics accumulate on CPU (numpy/scipy) or move tensors to the

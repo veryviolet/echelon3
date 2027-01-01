@@ -45,6 +45,14 @@ def test_counters_to_moves_them():
     assert m.total.dtype == torch.float32
 
 
+def test_counters_reset_preserves_device_and_dtype():
+    m = _CounterMetric().to(device='meta', dtype=torch.float32)
+    m.reset()
+    assert m.total.device.type == 'meta' and m.count.device.type == 'meta'
+    assert m.total.dtype == m.count.dtype == torch.float32
+    assert m.total.shape == m.count.shape == torch.Size([])
+
+
 def test_counters_dist_reduce_noop_off_ddp():
     m = _CounterMetric()
     m.update(torch.ones(3), None)

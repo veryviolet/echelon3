@@ -107,9 +107,9 @@ def maybe_launch_ddp(cfg, train_fn) -> bool:
     if not torch.cuda.is_available() or len(gpus) <= 1:
         return False
 
-    # An explicit GPU list limits the workers' visibility; workers are fresh processes
-    # (spawn), so CUDA_VISIBLE_DEVICES is read by them anew.
-    if "gpus" in cfg and cfg.gpus is not None:
+    # An explicit GPU list limits workers' visibility; an explicitly empty mask
+    # is preserved so externally requested CPU/Gloo workers stay on CPU.
+    if "gpus" in cfg and cfg.gpus is not None and os.environ.get("CUDA_VISIBLE_DEVICES") != "":
         os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(str(g) for g in gpus)
 
     from omegaconf import OmegaConf

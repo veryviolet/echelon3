@@ -7,6 +7,7 @@ prediction on new data (a DataFrame or a path to a table via TabularDataset).
 """
 import glob
 import os
+import re
 
 import numpy as np
 import torch
@@ -17,10 +18,16 @@ from echelon3.trainers.estimator import CHECKPOINT_ESTIMATOR_KEYWORD
 def load_bundle(path):
     """Loads the bundle from a .tar file or from a directory (the latest checkpoint-*.tar)."""
     if os.path.isdir(path):
-        files = glob.glob(os.path.join(path, "checkpoint-*.tar"))
+        # Match CheckpointManager's numbering contract exactly. A backup such as
+        # checkpoint-backup-99.tar is unrelated data, not checkpoint 99.
+        files = []
+        for candidate in glob.glob(os.path.join(path, "checkpoint-*.tar")):
+            match = re.fullmatch(r"checkpoint-(\d+)\.tar", os.path.basename(candidate))
+            if match:
+                files.append((int(match.group(1)), candidate))
         if not files:
             raise FileNotFoundError(f"no checkpoint-*.tar under {path}")
-        path = max(files, key=lambda f: int("".join(filter(str.isdigit, os.path.basename(f)))))
+        path = max(files)[1]
     obj = torch.load(path, map_location="cpu", weights_only=False)
     bundle = obj.get(CHECKPOINT_ESTIMATOR_KEYWORD, obj) if isinstance(obj, dict) else obj
     if not isinstance(bundle, dict) or ("model" not in bundle and "models" not in bundle):

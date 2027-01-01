@@ -43,6 +43,20 @@ def test_create_single_dataloader_without_config():
     assert dl is not None
 
 
+def test_component_config_may_be_explicit_null():
+    net = creator.create_net(_c({"module": "torch.nn", "type": "Identity", "config": None}))
+    assert isinstance(net, torch.nn.Identity)
+
+
+def test_create_dataloaders_allows_no_test_dataset():
+    cfg = _c({
+        "train": {"module": "torch.utils.data", "type": "DataLoader",
+                  "config": {"batch_size": 2}},
+    })
+    train, test = creator.create_dataloaders(cfg, list(range(4)), None)
+    assert len(train) == 2 and test is None
+
+
 # ---- create_metrics: the section is omitted ----------------------------
 def test_create_metrics_none_is_empty():
     assert creator.create_metrics(None) == {}

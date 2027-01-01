@@ -63,16 +63,17 @@ def head_only_params(net: torch.nn.Module) -> List[torch.nn.Parameter]:
     parameter-name regex `head\\.` and finally to `classifier\\.`.
     """
     if hasattr(net, "head") and isinstance(net.head, torch.nn.Module):
-        return [p for p in net.head.parameters() if p.requires_grad or True]
+        return [p for p in net.head.parameters() if p.requires_grad]
     head_params: List[torch.nn.Parameter] = []
     for name, p in net.named_parameters():
         if re.search(r"^head\.|\.head\.", name) is not None:
-            head_params.append(p)
+            if p.requires_grad:
+                head_params.append(p)
     if head_params:
         return head_params
     return [
         p for n, p in net.named_parameters()
-        if re.search(r"^classifier\.|\.classifier\.", n) is not None
+        if p.requires_grad and re.search(r"^classifier\.|\.classifier\.", n) is not None
     ]
 
 

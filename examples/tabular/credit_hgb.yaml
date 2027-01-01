@@ -1,5 +1,5 @@
-# Fit/predict-путь echelon3 на sklearn-модели (без внешних зависимостей — крутится сразу).
-# Заметь: НЕТ секций optimizer/loss/dataloaders/scheduler — objective живёт в самой модели.
+# sklearn fit/predict path with no additional ML dependencies.
+# Note the absence of optimizer/loss/dataloaders/scheduler: the objective lives in the model.
 model:
   module: sklearn.ensemble
   type: HistGradientBoostingClassifier

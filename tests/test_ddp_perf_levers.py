@@ -4,6 +4,7 @@ gradient_as_bucket_view, and NUMA/CPU affinity. Off by default = unchanged behav
 """
 import tempfile
 
+import pytest
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
@@ -49,6 +50,28 @@ def test_grad_accum_default_steps_every_batch(tmp_path):
     assert tr._grad_accum_steps == 1
     tr.train()
     assert opt.n_steps == 4                 # one optimizer step per batch
+
+
+@pytest.mark.parametrize('batches,accum,expected', [(3, 2, 2), (2, 4, 1), (5, 2, 3)])
+def test_grad_accum_flushes_short_final_window(tmp_path, batches, accum, expected):
+    tr, opt = _trainer(tmp_path, n_batches=batches, grad_accum_steps=accum)
+    tr.train()
+    assert opt.n_steps == expected
+    assert tr._micro_step == batches
+
+    # Windows do not leak into a second epoch.
+    tr._epochs = 2
+    tr.train()
+    assert opt.n_steps == 2 * expected
+
+
+def test_asam_uses_closure_training_path(tmp_path):
+    from echelon3.optimizers.sam import ASAM
+
+    tr, _ = _trainer(tmp_path)
+    tr._optimizer = ASAM(tr._net.parameters(), base_optimizer='sgd', lr=0.01)
+    assert tr._optimizer_uses_closure()
+    tr.train()  # must pass the closure instead of ASAM.step() asserting it is missing
 
 
 # ---- DDP comm hook (bf16/fp16) ----

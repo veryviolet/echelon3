@@ -1,5 +1,5 @@
-# Тот же fit/predict-путь на CatBoost (нужен `pip install catboost`).
-# objective/loss — гиперпараметры МОДЕЛИ (loss_function/eval_metric), не отдельная секция loss:.
+# The same fit/predict path with CatBoost (requires `pip install catboost`).
+# The objective/loss belongs to the MODEL (loss_function/eval_metric), not a loss section.
 model:
   module: catboost
   type: CatBoostClassifier
@@ -27,6 +27,6 @@ trainer:
   type: EstimatorTrainer
   config:
     keep_best_on: [auc]
-    eval_set: true          # прокинуть test как eval_set в CatBoost.fit (ранняя остановка)
+    eval_set: true          # pass test as eval_set to CatBoost.fit (early stopping)
 
 target: { path: ./out_tab, checkpoints_to_keep: 1 }

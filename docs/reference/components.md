@@ -37,6 +37,13 @@ The `basic` module also exports the base classes (`BasicDataset`,
 `FilesDataset`, `AllFilesDataset`, `PerClassFilesDataset`) you subclass when
 writing your own dataset.
 
+### Tabular data — `module: echelon3.data.tabular`
+
+| `type` | Purpose |
+| --- | --- |
+| `TabularDataset` | Whole `(X, y)` data from CSV/TSV/Parquet/Feather/JSON, SQL, or an in-memory frame; single- or multi-target. |
+| `TabularPreprocessor` | Fitted sklearn numeric/categorical imputation, encoding, and scaling for the estimator path. |
+
 ### File filters — `module: echelon3.data.filters`
 
 Optional `filter:` triple on a `FilesDataset` config that drops files at
@@ -146,6 +153,9 @@ Torchmetrics-style objects (`update`/`compute`/`reset`).
 | `echelon3.metrics.detection` | `mAP` | Mean average precision (wraps torchmetrics `MeanAveragePrecision`); needs `echelon3[detection]`. |
 | `echelon3.metrics.multibinary` | `MultiHeadBinaryIoU` | Per-head binary IoU + macro mean. |
 | `echelon3.metrics.base` | `Metric` | Base class for custom metrics. |
+| `echelon3.metrics.base` | `MultiDatasetMetric` | Base for metrics computed jointly across named test sets. |
+| `echelon3.metrics.tabular` | `AUC` / `Gini` / `KS` / `LogLoss` / `Accuracy` | Classification metrics for estimator models. |
+| `echelon3.metrics.tabular` | `MAE` / `RMSE` / `R2` / `SpearmanR` / `PearsonR` | Regression metrics for estimator models. |
 
 ## Networks — `module: echelon3.nets.*`
 
@@ -196,6 +206,9 @@ Central Difference Convolution family used in anti-spoofing backbones: `CDC`,
 | --- | --- | --- |
 | `echelon3.trainers.baseline` | `Trainer` | The default loop: train/validate/keep-best/checkpoint, DDP-aware. |
 | `echelon3.trainers.multihead` | `MultiHeadTrainer` | `Trainer` subclass that handles dict-shaped predictions and labels. |
+| `echelon3.trainers.pair` | `PairTrainer` | Two-image pair inputs with the standard precision/backward path. |
+| `echelon3.trainers.estimator` | `EstimatorTrainer` | Single-target sklearn-compatible fit/predict models. |
+| `echelon3.trainers.estimator` | `MultiTargetEstimatorTrainer` | One cloned model per target, masking unlabelled rows. |
 
 ## Optimizers — `module: echelon3.optimizers.sam`
 
@@ -204,8 +217,8 @@ Central Difference Convolution family used in anti-spoofing backbones: `CDC`,
 | `SAMOptimizer` | Sharpness-Aware Minimization wrapping a base optimizer (requires `echelon3[sam]`). |
 | `ASAM` | Adaptive SAM over SGD (no extra dependency). |
 
-The baseline trainer detects `SAMOptimizer` (and `LBFGS`) and drives them with a
-closure automatically.
+The baseline trainer detects `SAMOptimizer`, `ASAM`, and `LBFGS` and drives them
+with a closure automatically.
 
 ## Weight loaders — `module: echelon3.weightloaders.*`
 
@@ -258,7 +271,15 @@ For `echelon3 evaluate`.
 | `module` | `type` | Purpose |
 | --- | --- | --- |
 | `echelon3.evaluators.classifier` | `ClassifierEvaluator` | Evaluate a classifier and save misclassified samples to disk. |
+| `echelon3.evaluators.pair` | `PairEvaluator` | Evaluate pair-input networks with training-consistent forward shapes. |
 | `echelon3.evaluators.basic` | `Evaluator` | Base class for custom evaluators. |
+
+## Tabular inference — `module: echelon3.inference.tabular`
+
+| `type` | Purpose |
+| --- | --- |
+| `load_bundle` | Load a trusted estimator bundle from a directory or explicit checkpoint. |
+| `predict` | Reapply the stored feature pipeline and predict from a DataFrame, ndarray, or table path. |
 
 ## Next
 

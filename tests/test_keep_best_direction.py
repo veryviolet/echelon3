@@ -166,3 +166,11 @@ def test_known_but_uncomputed_key_warns_not_silent(capsys):
     # warn-once: a second check stays silent
     tr._all_metrics_improved()
     assert "never_run" not in capsys.readouterr().out
+
+
+def test_initial_missing_tracked_value_warns_and_does_not_save(capsys):
+    tr = _trainer(metric_names=("accuracy",), keep_best_on="accuracy")
+    tr.train()  # no test loader: the declared metric is never computed
+    assert tr._ckpt_manager.idxs == []
+    out = capsys.readouterr().out
+    assert "accuracy" in out and "NOT computed" in out

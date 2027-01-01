@@ -1,5 +1,5 @@
-"""Синтетический табличный датасет кредитного-скоринга типа (бинарный дефолт) —
-чтобы estimator-путь echelon3 крутился без внешних данных. Пишет train.csv/test.csv."""
+"""Generate a synthetic credit-scoring-like binary-default dataset for the estimator
+path without external data. Writes train.csv and test.csv."""
 import argparse
 import os
 

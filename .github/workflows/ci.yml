@@ -60,7 +60,9 @@ jobs:
       - name: smoke — CLI entry points respond
         run: |
           .venv-test/bin/echelon3 train --help > /dev/null
+          .venv-test/bin/echelon3 finetune --help > /dev/null
           .venv-test/bin/echelon3 evaluate --help > /dev/null
+          .venv-test/bin/echelon3 export --help > /dev/null
           .venv-test/bin/echelon3 run --help > /dev/null
 
       - name: smoke — train a classifier on synthetic data (CPU)
