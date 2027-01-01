@@ -1,0 +1,31 @@
+name: Feature request
+description: Propose a focused improvement for echelon3
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case and problem
+      description: What workflow is difficult or impossible today? Include a concrete example.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior or API
+      description: Show the desired YAML/Python interface and expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing echelon3 components, standard tools, or workarounds you evaluated.
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Scope check
+      options:
+        - label: This concerns custom PyTorch, computer vision, tabular models, or agent-facing usage (not a request to add a standard LLM/VLM training stack).
+          required: true

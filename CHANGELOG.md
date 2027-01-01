@@ -4,6 +4,20 @@ All notable changes to **echelon3** are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely; versions
 follow [SemVer](https://semver.org/) once 1.0.0 ships.
 
+## 0.14.4 — 2027-01-02
+
+### Documentation & examples
+
+- Added real-dataset examples with verified metrics: Digits (`0.9598` best
+  validation accuracy, `0.9600` ONNX) and Breast Cancer Wisconsin (`0.9977` ROC AUC)
+  with a self-contained inference bundle. Added fast dataset/export contract tests.
+- Added a 32-second real OpenClaw agent demo in MP4/GIF with an independent
+  best-checkpoint accuracy check (`0.9688`) and a curated evidence log.
+- Added the real-examples guide, `CONTRIBUTING.md`, `ROADMAP.md`, GitHub issue
+  templates, repository discovery metadata, and an agent-community launch kit.
+- Published the shared skill as `@veryviolet/echelon3` 0.1.25 on ClawHub;
+  security verification and installation from the registry passed.
+
 ## 0.14.3 — 2027-01-02
 
 ### Fixed

@@ -56,6 +56,7 @@ nav:
   - Guide:
       - Extending with Your Own Code: guide/extending.md
       - Tabular & Fit/Predict Models: guide/tabular.md
+      - Real Dataset Examples: guide/real-examples.md
       - Multi-GPU & Precision: guide/ddp.md
       - Exporting to ONNX: guide/export.md
   - Reference:

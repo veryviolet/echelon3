@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://veryviolet.github.io/echelon3/
+    about: Check installation, config schema, examples, and CLI guidance first.
+  - name: Contributing guide
+    url: https://github.com/veryviolet/echelon3/blob/master/CONTRIBUTING.md
+    about: Development setup, tests, and pull request guidelines.

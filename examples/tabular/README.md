@@ -1,9 +1,31 @@
-# Tabular (fit/predict) example
+# Tabular (fit/predict) examples
 
 The **estimator** path of echelon3: fit/predict models (trees, sklearn estimators,
 tabular foundation models) configured in the same `module/type/config` idiom, driven by
 `echelon3 train`. No `optimizer`/`loss`/`dataloaders` — the objective/loss is a
 hyperparameter of the model itself (e.g. CatBoost `loss_function`).
+
+## Real dataset: Breast Cancer Wisconsin
+
+Train logistic regression on the real diagnostic dataset bundled with scikit-learn
+(569 rows, 30 numeric features, a fixed stratified split), then load the inference
+bundle. No download is required:
+
+```bash
+echelon3 train -cd . -cn breast_cancer device=cpu
+```
+
+Expected validation ROC AUC is **above 0.98**. The config also exercises the fitted
+feature transform and automatic `eval_set` handling. Outputs go to
+`./targets/breast_cancer` (override with `BREAST_CANCER_TARGET`).
+
+```python
+from echelon3.inference.tabular import load_bundle, predict
+bundle = load_bundle("./targets/breast_cancer")
+scores = predict(bundle, "new_rows.csv")
+```
+
+## Synthetic credit-scoring example
 
 ## Run
 

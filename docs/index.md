@@ -41,6 +41,10 @@ class and point a config at it; you never edit the framework.
 pip install echelon3
 ```
 
+For verified real-dataset runs, see [Real Dataset Examples](guide/real-examples.md):
+Digits reaches `0.9598` validation accuracy and `0.9600` with ONNX, and Breast
+Cancer Wisconsin reaches `0.9977` ROC AUC with a self-contained inference bundle.
+
 Generate a tiny synthetic dataset and train a classifier on it:
 
 ```bash

@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible problem in echelon3
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Remove private data and credentials from configs and logs.
+        Do not attach untrusted checkpoints or estimator bundles.
+  - type: input
+    id: versions
+    attributes:
+      label: echelon3, Python, and PyTorch versions
+      placeholder: echelon3 0.14.3, Python 3.12, torch 2.x
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Runtime
+      options:
+        - CPU
+        - Single GPU
+        - Multi-GPU DDP
+        - External torchrun / SLURM
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include the command and the smallest config/code that demonstrates the issue.
+      placeholder: |
+        echelon3 train -cd configs -cn experiment device=cpu
+        # relevant YAML or Python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and complete error
+      description: Paste the full traceback and rank-specific logs when applicable.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I tested the latest released version.
+          required: true
+        - label: I removed secrets and private data from the reproduction.
+          required: true

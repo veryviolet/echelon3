@@ -85,6 +85,27 @@ to CUDA-visible devices. Built-in evaluators use that same device for metrics an
 
 ## Quick start
 
+Start with the **real-dataset, verified examples**:
+
+- [`examples/digits`](https://github.com/veryviolet/echelon3/tree/master/examples/digits) — real handwritten images → MLP, validation
+  accuracy **0.9598** on CPU, plus **0.9600** with ONNX export.
+- [`examples/tabular/breast_cancer.yaml`](https://github.com/veryviolet/echelon3/blob/master/examples/tabular/breast_cancer.yaml) —
+  Breast Cancer Wisconsin → ROC AUC **0.9977** and a self-contained inference bundle.
+
+See [Real Dataset Examples](https://veryviolet.github.io/echelon3/guide/real-examples/)
+for exact commands, or try the synthetic smoke workflows below.
+
+### 32-second agent demo
+
+A real OpenClaw run: the agent writes the config, trains with public `echelon3==0.14.3`,
+reports **0.9688** validation accuracy and verifies artifacts. A separate checkpoint
+evaluation confirms it. Edited highlights; evidence log included.
+
+![Real OpenClaw agent demo](https://raw.githubusercontent.com/veryviolet/echelon3/master/docs/assets/echelon3-agent-demo.gif)
+
+[MP4](https://github.com/veryviolet/echelon3/blob/master/docs/assets/echelon3-agent-demo.mp4) ·
+[Evidence log](https://github.com/veryviolet/echelon3/blob/master/docs/assets/echelon3-agent-demo.md)
+
 `examples/` has self-contained smoke runs — a classifier, a CenterNet-style detector
 and semantic segmentation — each with a synthetic-data generator and a minimal config
 that trains, validates and checkpoints on CPU or GPU. For example:
@@ -122,6 +143,9 @@ openclaw plugins install echelon3 --marketplace veryviolet/echelon3-agent-skills
 
 See the skills repo for **Grok** and **Kimi Code** install commands.
 
-## Full documentation
+## Full documentation & contributing
 
 **<https://veryviolet.github.io/echelon3/>**
+
+See [CONTRIBUTING.md](https://github.com/veryviolet/echelon3/blob/master/CONTRIBUTING.md) for development setup and
+[ROADMAP.md](https://github.com/veryviolet/echelon3/blob/master/ROADMAP.md) for current priorities and scope.

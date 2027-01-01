@@ -1,0 +1,34 @@
+model:
+  module: sklearn.linear_model
+  type: LogisticRegression
+  config: { max_iter: 500 }
+
+feature_transform:
+  module: echelon3.data.tabular
+  type: TabularPreprocessor
+  config: { scale: true }
+
+data:
+  train:
+    module: breast_cancer_data
+    type: BreastCancerDataset
+    config: { split: train }
+  test:
+    module: breast_cancer_data
+    type: BreastCancerDataset
+    config: { split: test }
+
+metrics:
+  - auc: { module: echelon3.metrics.tabular, type: AUC }
+  - gini: { module: echelon3.metrics.tabular, type: Gini }
+  - ks: { module: echelon3.metrics.tabular, type: KS }
+  - logloss: { module: echelon3.metrics.tabular, type: LogLoss }
+
+trainer:
+  module: echelon3.trainers.estimator
+  type: EstimatorTrainer
+  config: { keep_best_on: auc, eval_set: true }
+
+target:
+  path: ${oc.env:BREAST_CANCER_TARGET,./targets/breast_cancer}
+  checkpoints_to_keep: 1

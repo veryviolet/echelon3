@@ -62,6 +62,8 @@ onnxruntime, or read [Exporting to ONNX](../guide/export.md) for the details.
 
 ## Where to go next
 
+- [Real Dataset Examples](../guide/real-examples.md) — verified Digits (images → MLP
+  → ONNX) and Breast Cancer Wisconsin (fit/predict → inference bundle) runs.
 - [How It Works](../concepts/how-it-works.md) — the `module`/`type`/`config` model.
 - [Config Schema](../reference/config-schema.md) — every section of a config.
 - [Extending](../guide/extending.md) — plug in your own networks and datasets.

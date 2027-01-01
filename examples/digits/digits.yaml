@@ -1,0 +1,72 @@
+device: cpu
+
+net:
+  module: digits_net
+  type: DigitsNet
+
+data:
+  train:
+    module: digits_data
+    type: DigitsDataset
+    config: { split: train }
+  test:
+    module: digits_data
+    type: DigitsDataset
+    config: { split: test }
+
+dataloaders:
+  train:
+    module: torch.utils.data
+    type: DataLoader
+    config: { batch_size: 64, shuffle: true, num_workers: 0 }
+  test:
+    module: torch.utils.data
+    type: DataLoader
+    config: { batch_size: 128, num_workers: 0 }
+
+loss:
+  - ce: { module: torch.nn, type: CrossEntropyLoss }
+
+metrics:
+  - accuracy:
+      module: torchmetrics.classification
+      type: MulticlassAccuracy
+      config: { num_classes: 10 }
+
+optimizer:
+  module: torch.optim
+  type: AdamW
+  config: { lr: 0.002 }
+
+scheduler:
+  module: torch.optim.lr_scheduler
+  type: CosineAnnealingLR
+  config: { T_max: 20 }
+
+trainer:
+  module: echelon3.trainers.baseline
+  type: Trainer
+  config:
+    epochs: 20
+    precision: fp32
+    keep_best_on: accuracy
+    save_last: true
+
+target:
+  path: ${oc.env:DIGITS_TARGET,./targets/digits}
+  checkpoints_to_keep: 1
+
+export:
+  preprocess:
+    scale: { name: scale, module: echelon3.transforms.preprocess.basic, type: Normalize, config: { mean: 0.0, std: 1.0, max_pixel: 16.0 } }
+  exporters:
+    onnx:
+      module: echelon3.exporters.onnx
+      type: OnnxExporter
+      config:
+        target: ${oc.env:DIGITS_TARGET,./targets/digits}/digits.onnx
+        input_names: [images]
+        output_names: [logits]
+        input_shape: [1, 1, 8, 8]
+        use_tracing: true
+        opset: 18
